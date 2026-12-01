@@ -1,724 +1,1240 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>DB Meir Sales Dashboard</title>
-    <style>
-        :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --text-color: #f8fafc;
-            --accent-blue: #38bdf8;
-            --accent-green: #22c55e;
-            --accent-yellow: #eab308;
-            --accent-red: #ef4444;
-            --border-color: #334155;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body { background-color: var(--bg-color); color: var(--text-color); padding: 12px; max-width: 1200px; margin: 0 auto; padding-bottom: 30px; }
-        header { display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px; }
-        h1 { font-size: 1.2rem; color: var(--accent-blue); font-weight: 700; }
-        
-        .btn { background: #334155; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
-        .btn-primary { background: #2563eb; color: white; width: 100%; padding: 12px; font-size: 1rem; margin-top: 10px; }
-        .btn-danger { background: #dc2626; }
-
-        .grid-layout { display: grid; grid-template-columns: 1fr; gap: 16px; }
-        @media(min-width: 768px) { .grid-layout { grid-template-columns: 360px 1fr; } }
-
-        .card { background: var(--card-bg); border-radius: 12px; padding: 16px; border: 1px solid var(--border-color); margin-bottom: 16px; }
-        .card h2 { font-size: 1rem; margin-bottom: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
-
-        .form-group { margin-bottom: 12px; }
-        label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 4px; }
-        select, input { width: 100%; padding: 10px; background: #0f172a; border: 1px solid var(--border-color); color: white; border-radius: 8px; font-size: 0.95rem; outline: none; }
-
-        .checkbox-group { display: flex; align-items: center; gap: 8px; margin: 10px 0; background: #0f172a; padding: 10px; border-radius: 8px; }
-        .checkbox-group input { width: auto; }
-        .hidden { display: none !important; }
-
-        /* KPI Cards */
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 16px; }
-        .kpi-box { background: #0f172a; padding: 12px; border-radius: 10px; text-align: center; border: 2px solid var(--border-color); transition: all 0.3s; }
-        .kpi-box.status-red { border-color: var(--accent-red); }
-        .kpi-box.status-yellow { border-color: var(--accent-yellow); }
-        .kpi-box.status-green { border-color: var(--accent-green); box-shadow: 0 0 10px rgba(34, 197, 94, 0.25); }
-        .kpi-title { font-size: 0.75rem; color: #94a3b8; margin-bottom: 4px; }
-        .kpi-value { font-size: 1.15rem; font-weight: bold; }
-        .kpi-target { font-size: 0.7rem; color: #64748b; margin-top: 2px; }
-
-        /* Team Table */
-        .team-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-        .team-table th, .team-table td { padding: 8px 6px; text-align: center; border-bottom: 1px solid var(--border-color); }
-        .team-table th { color: #94a3b8; font-weight: 600; background: #0f172a; }
-        .team-table td:first-child { text-align: left; font-weight: bold; }
-        .badge-regime { font-size: 0.65rem; padding: 2px 5px; background: #334155; border-radius: 4px; margin-left: 4px; }
-
-        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
-        .modal-content { background: var(--card-bg); padding: 20px; border-radius: 12px; width: 100%; max-width: 450px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border-color); }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DB Meir Sales Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase SDK (Compat v9 voor directe Realtime Database koppeling) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    @keyframes crownFloat {
+      0%, 100% { transform: translateY(0px) rotate(-6deg); }
+      50% { transform: translateY(-4px) rotate(4deg); }
+    }
+    .crown-badge {
+      animation: crownFloat 2.4s ease-in-out infinite;
+      filter: drop-shadow(0 2px 6px rgba(245, 158, 11, 0.55));
+    }
+    .leader-card {
+      box-shadow: 0 0 0 2px #f59e0b, 0 10px 25px -5px rgba(245, 158, 11, 0.25);
+    }
+    select optgroup { font-weight: 700; color: #1e293b; background: #f8fafc; }
+    select option { font-weight: 400; color: #0f172a; background: #ffffff; }
+  </style>
 </head>
-<body>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
 
-    <header>
-        <h1>DB Meir Dashboard (Live)</h1>
-        <button class="btn" type="button" onclick="openManagerModal()">⚙️ Beheer</button>
-    </header>
-
-    <div class="grid-layout">
-        <!-- FORMULIER -->
-        <div class="card">
-            <h2>Verkoop Invoeren</h2>
-            
-            <div class="form-group">
-                <label>Verkoper</label>
-                <select id="sellerSelect" onchange="onSellerChange()"></select>
-            </div>
-
-            <div class="form-group">
-                <label>Categorie</label>
-                <select id="categorySelect" onchange="onCategoryChange()">
-                    <option value="mobile">Mobiel / Postpaid</option>
-                    <option value="internet">Internet</option>
-                    <option value="loose_value">Losse Value / Streaming / Opties</option>
-                    <option value="hardware">Hardware (GSM & ACC)</option>
-                </select>
-            </div>
-
-            <div class="form-group" id="productGroup">
-                <label id="productLabel">Nieuw Product</label>
-                <select id="productSelect"></select>
-            </div>
-
-            <div class="checkbox-group hidden" id="migrationGroup">
-                <input type="checkbox" id="isMigration" onchange="toggleMigrationInput()">
-                <label for="isMigration" style="margin:0;">Dit is een Migratie / Upgrade (geen nieuw abonnement)</label>
-            </div>
-
-            <div class="form-group hidden" id="oldProductGroup">
-                <label>Oud Product (waar de klant vandaan komt)</label>
-                <select id="oldProductSelect"></select>
-            </div>
-
-            <div class="form-group hidden" id="hardwareGroup">
-                <label>Aantal GSM's</label>
-                <input type="number" id="gsmCount" value="0" min="0">
-                <label style="margin-top:8px;">Aantal Accessoires (ACC)</label>
-                <input type="number" id="accCount" value="0" min="0">
-            </div>
-
-            <button class="btn btn-primary" type="button" onclick="submitSale()">Verkoop Opslaan 🚀</button>
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-lg shadow-lg">
+          DB
         </div>
-
-        <!-- DASHBOARD -->
         <div>
-            <div class="card">
-                <h2>Dagstand Winkel</h2>
-                <div class="kpi-grid">
-                    <div class="kpi-box" id="kpi-box-internet">
-                        <div class="kpi-title">Internet</div>
-                        <div class="kpi-value" id="total-internet">0</div>
-                        <div class="kpi-target">Target: <span id="target-internet">0</span></div>
-                    </div>
-                    <div class="kpi-box" id="kpi-box-mobile">
-                        <div class="kpi-title">Mobiel</div>
-                        <div class="kpi-value" id="total-mobile">0</div>
-                        <div class="kpi-target">Target: <span id="target-mobile">0</span></div>
-                    </div>
-                    <div class="kpi-box" id="kpi-box-value">
-                        <div class="kpi-title">Value</div>
-                        <div class="kpi-value" id="total-value">€ 0.00</div>
-                        <div class="kpi-target">Target: <span id="target-value">€ 0.00</span></div>
-                    </div>
-                    <div class="kpi-box" id="kpi-box-gsm">
-                        <div class="kpi-title">GSM</div>
-                        <div class="kpi-value" id="total-gsm">0</div>
-                        <div class="kpi-target">Target: <span id="target-gsm">0</span></div>
-                    </div>
-                    <div class="kpi-box" id="kpi-box-acc">
-                        <div class="kpi-title">ACC</div>
-                        <div class="kpi-value" id="total-acc">0</div>
-                        <div class="kpi-target">Target: <span id="target-acc">0</span></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card">
-                <h2>Prestaties per Verkoper</h2>
-                <div style="overflow-x: auto;">
-                    <table class="team-table">
-                        <thead>
-                            <tr>
-                                <th>Naam</th>
-                                <th>INT</th>
-                                <th>MOB</th>
-                                <th>Value</th>
-                                <th>GSM</th>
-                                <th>ACC</th>
-                            </tr>
-                        </thead>
-                        <tbody id="teamTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
+          <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            DB Meir Sales Tracker
+            <span id="syncStatus" class="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Live</span>
+          </h1>
+          <p class="text-xs text-slate-400">Dual-Brand Telenet &amp; BASE • Antwerpen Meir (Ma–Za)</p>
         </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <input type="date" id="selectedDate" class="bg-slate-800 border border-slate-700 text-white text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-400" />
+        <button onclick="openPinModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+          <span>⚙️</span> Targets &amp; Team
+        </button>
+      </div>
     </div>
+  </header>
 
-    <!-- MANAGER MODAL -->
-    <div id="managerModal" class="modal hidden">
-        <div class="modal-content">
-            <h2 style="margin-bottom:12px; color:var(--accent-blue);">⚙️ Manager Beheermenu</h2>
-            
-            <div id="pinSection">
-                <div class="form-group">
-                    <label>Manager PIN</label>
-                    <input type="password" id="managerPinInput" maxlength="4" placeholder="****">
-                </div>
-                <button class="btn btn-primary" type="button" onclick="verifyPin()">Inloggen</button>
-            </div>
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
-            <div id="managerControls" class="hidden">
-                <button class="btn btn-danger" type="button" style="width:100%; margin-bottom:16px;" onclick="resetDailyStats()">🔄 Dagstand Resetten naar 0</button>
-                
-                <h3 style="font-size:0.9rem; margin-bottom:8px;">Teamlid Toevoegen</h3>
-                <div class="form-group">
-                    <input type="text" id="newNameInput" placeholder="Naam collega">
-                </div>
-                <div class="form-group">
-                    <label>Regime</label>
-                    <select id="newRegimeInput">
-                        <option value="100">100% Fulltime</option>
-                        <option value="80">80% Parttime</option>
-                    </select>
-                </div>
-                <button class="btn" type="button" style="width:100%; background:#059669; margin-bottom:16px;" onclick="addTeamMember()">+ Toevoegen</button>
-
-                <h3 style="font-size:0.9rem; margin-bottom:8px;">Team Beheren</h3>
-                <div id="teamMemberList" style="margin-bottom:16px;"></div>
-
-                <button class="btn" type="button" style="width:100%; background:#475569;" onclick="closeManagerModal()">Sluiten</button>
-            </div>
+    <!-- SECTIE 1: DAGSTAND & MAANDVOORTGANG (MET KROONTJE OP DAGLEIDER) -->
+    <section>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2 flex-wrap">
+            <span>📊 Dagstand &amp; Maandkoers</span>
+            <span id="leaderBanner" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 hidden"></span>
+          </h2>
+          <p class="text-xs text-slate-400">Kroontje (👑) = koploper vandaag • Tekorten én extra verkopen schuiven mee op open dagen (ma–za) tot het maandtarget binnen is</p>
         </div>
+        <div class="text-right text-xs text-slate-400">
+          Open dagen: <span id="workdaysDisplay" class="font-bold text-white">26</span>
+        </div>
+      </div>
+
+      <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+        <!-- Wordt dynamisch gevuld door JS -->
+      </div>
+    </section>
+
+    <!-- SECTIE 2: VERKOOP REGISTREREN -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-base font-bold text-white">➕ Verkoop / Migratie Ingeven</h2>
+        <div class="flex items-center gap-2">
+          <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-800 hover:bg-slate-750 border border-slate-700 px-3 py-1.5 rounded-xl select-none transition">
+            <input type="checkbox" id="isMigration" onchange="toggleMigrationMode()" class="w-4 h-4 accent-amber-400 rounded" />
+            <span class="text-sm font-semibold text-amber-300">🔄 Migratie / Upgrade</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <!-- Verkoper -->
+        <div class="md:col-span-3">
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Collega</label>
+          <select id="sellerSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></select>
+        </div>
+
+        <!-- Categorie -->
+        <div id="normalCategoryBox" class="md:col-span-3">
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Categorie</label>
+          <select id="categorySelect" onchange="populateProducts()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+            <option value="internet">🌐 Internet (Base / TLNT)</option>
+            <option value="mobile">📱 Mobiel / Postpaid (TLNT / Base)</option>
+            <option value="value">💎 Losse Value (Insurance / TV / Stream)</option>
+            <option value="hand">📲 HAND (GSM Toestel)</option>
+            <option value="acc">🎧 ACC (Accessoire)</option>
+          </select>
+        </div>
+
+        <!-- Product keuze -->
+        <div id="normalProductBox" class="md:col-span-4">
+          <label id="productLabel" class="block text-xs font-semibold text-slate-400 mb-1">Product / Formule</label>
+          <select id="productSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></select>
+          <input type="number" id="qtyInput" value="1" min="1" max="50" class="hidden w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="Aantal stuks" />
+        </div>
+
+        <!-- Migratie velden -->
+        <div id="migrationBox" class="md:col-span-7 hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-rose-300 mb-1">Oud product (huidig)</label>
+            <select id="oldProductSelect" onchange="updateMigrationPreview()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-emerald-300 mb-1">Nieuw product (upgrade)</label>
+            <select id="newProductSelect" onchange="updateMigrationPreview()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></select>
+          </div>
+        </div>
+
+        <!-- Opslaan knop -->
+        <div class="md:col-span-2">
+          <button onclick="addSale()" class="w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-bold text-sm py-2.5 px-4 rounded-xl shadow-lg transition active:scale-95">
+            Toevoegen
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Migratie Preview -->
+      <div id="migrationPreview" class="hidden mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-center justify-between">
+        <span>Berekening meerwaarde: <strong id="migFormulaText">Nieuw € 0,00 − Oud € 0,00</strong></span>
+        <span class="text-sm font-bold text-amber-400">Toegevoegde Value: +€ <span id="migResultText">0,00</span></span>
+      </div>
+    </section>
+
+    <!-- SECTIE 3: PRESTATIES PER COLLEGA (GESPLITST IN BASE & TLNT) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-white">👥 Prestaties per Collega (Maandtotaal)</h2>
+          <p class="text-xs text-slate-400">Inclusief 80% targetweging voor parttime collega's • Gesplitst per merk</p>
+        </div>
+        <div class="flex items-center gap-2 text-[11px]">
+          <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">&lt;50%</span>
+          <span class="px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/30">50–80%</span>
+          <span class="px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-200 border border-yellow-400/30">80–100%</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">≥100%</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+              <th class="py-3 px-4 font-semibold">Collega</th>
+              <th class="py-3 px-3 text-center font-semibold text-sky-300">Base Int</th>
+              <th class="py-3 px-3 text-center font-semibold text-amber-300">★ TLNT Int</th>
+              <th class="py-3 px-3 text-center font-semibold text-sky-300">Base Post</th>
+              <th class="py-3 px-3 text-center font-semibold text-amber-300">★ TLNT Mob</th>
+              <th class="py-3 px-3 text-center font-semibold">ACC</th>
+              <th class="py-3 px-3 text-center font-semibold">HAND</th>
+              <th class="py-3 px-4 text-right font-semibold text-emerald-300">VAL (€)</th>
+            </tr>
+          </thead>
+          <tbody id="teamTableBody" class="divide-y divide-slate-800/80"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTIE 4: LOGBOEK VAN GESELECTEERDE DAG -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-white">🕒 Registraties van geselecteerde dag</h2>
+        <span id="dayLogCount" class="text-xs text-slate-400">0 items</span>
+      </div>
+      <div id="salesLogList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+    </section>
+
+  </main>
+
+  <!-- PIN, TARGETS & TEAM MODAL -->
+  <div id="adminModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white">🔐 Manager Instellingen (Targets &amp; Team)</h3>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <!-- PIN Stap -->
+      <div id="pinStep" class="space-y-3 max-w-sm mx-auto py-2">
+        <p class="text-xs text-slate-400 text-center">Voer de manager PIN in om targets, open dagen (ma–za) en het team te beheren.</p>
+        <input type="password" id="pinInput" maxlength="6" placeholder="PIN (1234)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-lg tracking-widest text-white focus:outline-none focus:border-amber-400" />
+        <p id="pinError" class="text-xs text-rose-400 text-center hidden">Onjuiste PIN-code.</p>
+        <button onclick="verifyPin()" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-xl text-sm">Ontgrendelen</button>
+      </div>
+
+      <!-- Admin Content Stap -->
+      <div id="adminContentStep" class="hidden space-y-6">
+        <div class="flex gap-2 border-b border-slate-800 pb-3">
+          <button id="tabTargetsBtn" onclick="switchAdminTab('targets')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950">
+            🎯 Maand- &amp; Dagtargets
+          </button>
+          <button id="tabTeamBtn" onclick="switchAdminTab('team')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            👥 Collega's Beheren
+          </button>
+        </div>
+
+        <!-- TAB 1: TARGETS + AUTOMATISCH DAGTARGET -->
+        <div id="targetsTab" class="space-y-4">
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-semibold text-amber-300 mb-1">Targetmaand</label>
+              <input type="month" id="targetMonthInput" onchange="suggestMonthWorkdays()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Open dagen (ma–za)</label>
+              <input type="number" id="t_workdays" min="1" max="31" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <button type="button" onclick="suggestMonthWorkdays(true)" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold py-2 px-3 rounded-lg text-xs transition">
+                📅 Tel ma–za dagen
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div class="flex-1">
+                <label class="block text-slate-400 mb-1">Base Int (Maand)</label>
+                <input type="number" id="t_base_int" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              </div>
+              <div class="text-right min-w-[82px]">
+                <span class="block text-[10px] text-amber-300">Basis dagtarget</span>
+                <span id="d_base_int" class="text-sm font-black text-white">0.0</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div class="flex-1">
+                <label class="block text-slate-400 mb-1">TLNT Int (Maand)</label>
+                <input type="number" id="t_tlnt_int" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              </div>
+              <div class="text-right min-w-[82px]">
+                <span class="block text-[10px] text-amber-300">Basis dagtarget</span>
+                <span id="d_tlnt_int" class="text-sm font-black text-white">0.0</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div class="flex-1">
+                <label class="block text-slate-400 mb-1">Base Post (Maand)</label>
+                <input type="number" id="t_base_post" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              </div>
+              <div class="text-right min-w-[82px]">
+                <span class="block text-[10px] text-amber-300">Basis dagtarget</span>
+                <span id="d_base_post" class="text-sm font-black text-white">0.0</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div class="flex-1">
+                <label class="block text-slate-400 mb-1">TLNT Mob (Maand)</label>
+                <input type="number" id="t_tlnt_mob" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              </div>
+              <div class="text-right min-w-[82px]">
+                <span class="block text-[10px] text-amber-300">Basis dagtarget</span>
+                <span id="d_tlnt_mob" class="text-sm font-black text-white">0.0</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div class="flex-1">
+                <label class="block text-slate-400 mb-1">ACC (Maand)</label>
+                <input type="number" id="t_acc" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              </div>
+              <div class="text-right min-w-[82px]">
+                <span class="block text-[10px] text-amber-300">Basis dagtarget</span>
+                <span id="d_acc" class="text-sm font-black text-white">0.0</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div class="flex-1">
+                <label class="block text-slate-400 mb-1">HAND / GSM (Maand)</label>
+                <input type="number" id="t_hand" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              </div>
+              <div class="text-right min-w-[82px]">
+                <span class="block text-[10px] text-amber-300">Basis dagtarget</span>
+                <span id="d_hand" class="text-sm font-black text-white">0.0</span>
+              </div>
+            </div>
+
+            <div class="sm:col-span-2 bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div class="flex-1">
+                <label class="block text-slate-400 mb-1">VAL Totaal € (Maand)</label>
+                <input type="number" id="t_val" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              </div>
+              <div class="text-right min-w-[110px]">
+                <span class="block text-[10px] text-emerald-300">Basis dagtarget Value</span>
+                <span id="d_val" class="text-sm font-black text-emerald-300">€ 0</span>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="saveTargets()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm">
+            Targets Opslaan
+          </button>
+        </div>
+
+        <!-- TAB 2: COLLEGA'S TOEVOEGEN & VERWIJDEREN -->
+        <div id="teamTab" class="hidden space-y-4">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="newMemberName" placeholder="Naam collega (bijv. Nora)" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400" />
+            <select id="newMemberFte" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+              <option value="1">100% (Voltijds)</option>
+              <option value="0.8">80% (4/5)</option>
+            </select>
+            <button onclick="addTeamMember()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-4 py-2 rounded-xl text-sm transition">
+              + Toevoegen
+            </button>
+          </div>
+
+          <div id="adminTeamList" class="divide-y divide-slate-800 bg-slate-950/50 border border-slate-800 rounded-xl overflow-hidden"></div>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <!-- Firebase SDK's -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  <script>
+    // =========================================================================
+    // 1. FIREBASE CONFIGURATIE
+    // =========================================================================
+    const firebaseConfig = {
+      databaseURL: "https://dbmeir-sales-default-rtdb.europe-west1.firebasedatabase.app"
+    };
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
 
-        const p1 = "AIzaSyDGBtVV_vtb7NdX";
-        const p2 = "x-Mx5qQaAv8tYxq27wM";
-        const firebaseConfig = {
-            apiKey: p1 + p2,
-            authDomain: "dbmeir-sales.firebaseapp.com",
-            databaseURL: "https://dbmeir-sales-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId: "dbmeir-sales",
-            storageBucket: "dbmeir-sales.appspot.com",
-            messagingSenderId: "565355608514",
-            appId: "1:565355608514:web:e399580b0cf7aa45c75bf7"
+    // =========================================================================
+    // 2. STANDAARD TEAM & TARGETS
+    // =========================================================================
+    const DEFAULT_TEAM = [
+      { name: "Tom", fte: 1.0 },
+      { name: "Mohit", fte: 1.0 },
+      { name: "Gwendoline", fte: 1.0 },
+      { name: "Cosmin", fte: 1.0 },
+      { name: "Saskia", fte: 1.0 },
+      { name: "Louise", fte: 1.0 },
+      { name: "Amel", fte: 0.8 },
+      { name: "Dominique", fte: 1.0 },
+      { name: "Redje", fte: 1.0 },
+      { name: "Najib", fte: 0.8 },
+      { name: "Robbe", fte: 1.0 },
+      { name: "Erkhem", fte: 1.0 }
+    ];
+
+    const MANAGER_PIN = "1234";
+
+    let team = [...DEFAULT_TEAM];
+    let targets = {
+      base_int: 96,
+      tlnt_int: 96,
+      base_post: 229,
+      tlnt_mob: 228,
+      acc: 136,
+      hand: 209,
+      val: 23730,
+      workdays: 26,
+      month: new Date().toISOString().slice(0, 7)
+    };
+
+    // =========================================================================
+    // 3. PRODUCTLIJSTEN
+    // =========================================================================
+    const INTERNET_PRODUCTS = [
+      { id: "b_int_lim", name: "BASE Internet Limited", brand: "BASE", kpi: "base_int", val: 22.31 },
+      { id: "b_int_unl", name: "BASE Internet Unlimited", brand: "BASE", kpi: "base_int", val: 33.06 },
+      { id: "b_int_unlp", name: "BASE Internet Unlimited +", brand: "BASE", kpi: "base_int", val: 42.15 },
+      { id: "tadaam_std", name: "Tadaam Standard", brand: "BASE", kpi: "base_int", val: 33.06 },
+      { id: "tadaam_plt", name: "Tadaam Platinum", brand: "BASE", kpi: "base_int", val: 49.58 },
+      { id: "tadaam_prm", name: "Tadaam Premium", brand: "BASE", kpi: "base_int", val: 41.32 },
+      { id: "t_all_int", name: "All internet", brand: "Telenet", kpi: "tlnt_int", val: 61.64 },
+      { id: "t_int_bas", name: "Internet Basic", brand: "Telenet", kpi: "tlnt_int", val: 39.22 },
+      { id: "t_int_fpr", name: "Internet Fast Pro", brand: "Telenet", kpi: "tlnt_int", val: 101.97 },
+      { id: "t_int_std", name: "Internet Standard", brand: "Telenet", kpi: "tlnt_int", val: 60.70 },
+      { id: "t_int_spr", name: "Internet Standard Pro", brand: "Telenet", kpi: "tlnt_int", val: 84.98 },
+      { id: "t_int_trb", name: "Internet Turbo", brand: "Telenet", kpi: "tlnt_int", val: 79.38 },
+      { id: "t_int_soc", name: "Social internet", brand: "Telenet", kpi: "tlnt_int", val: 18.68 }
+    ];
+
+    const MOBILE_PRODUCTS = [
+      { id: "t_mob_klik", name: "KLIK/Wigo Mobile", brand: "Telenet", kpi: "tlnt_mob", val: 30.63 },
+      { id: "t_mob_bas", name: "Mobile Basic", brand: "Telenet", kpi: "tlnt_mob", val: 13.03 },
+      { id: "t_mob_bpr", name: "Mobile Basic Pro", brand: "Telenet", kpi: "tlnt_mob", val: 18.22 },
+      { id: "t_mob_jun", name: "Mobile Junior", brand: "Telenet", kpi: "tlnt_mob", val: 4.65 },
+      { id: "t_mob_ppr", name: "Mobile Plus Pro", brand: "Telenet", kpi: "tlnt_mob", val: 22.56 },
+      { id: "t_mob_unl", name: "Mobile Unlimited", brand: "Telenet", kpi: "tlnt_mob", val: 25.41 },
+      { id: "t_mob_upr", name: "Mobile Unlimited Pro", brand: "Telenet", kpi: "tlnt_mob", val: 35.58 },
+      { id: "b_0", name: "Base 0", brand: "BASE", kpi: "base_post", val: 0.00 },
+      { id: "b_15", name: "Base 15", brand: "BASE", kpi: "base_post", val: 12.40 },
+      { id: "b_15_ep", name: "Base 15 extra promo", brand: "BASE", kpi: "base_post", val: 12.40 },
+      { id: "b_20", name: "Base 20", brand: "BASE", kpi: "base_post", val: 16.53 },
+      { id: "b_20_ep", name: "Base 20 extra promo", brand: "BASE", kpi: "base_post", val: 16.53 },
+      { id: "b_29", name: "Base 29", brand: "BASE", kpi: "base_post", val: 23.97 },
+      { id: "b_29_ep", name: "Base 29 extra promo", brand: "BASE", kpi: "base_post", val: 23.97 },
+      { id: "b_39", name: "Base 39", brand: "BASE", kpi: "base_post", val: 32.23 },
+      { id: "b_39_ep", name: "Base 39 extra promo", brand: "BASE", kpi: "base_post", val: 32.23 },
+      { id: "bp_11", name: "BASE Pro 11", brand: "BASE", kpi: "base_post", val: 9.09 },
+      { id: "bp_11_ep", name: "BASE Pro 11 Extra Promo", brand: "BASE", kpi: "base_post", val: 9.09 },
+      { id: "bp_20", name: "BASE Pro 20", brand: "BASE", kpi: "base_post", val: 16.53 },
+      { id: "bp_20_ep", name: "BASE Pro 20 Extra Promo", brand: "BASE", kpi: "base_post", val: 16.53 },
+      { id: "bp_29", name: "BASE Pro 29", brand: "BASE", kpi: "base_post", val: 23.97 },
+      { id: "bp_29_ep", name: "BASE Pro 29 Extra Promo", brand: "BASE", kpi: "base_post", val: 23.97 },
+      { id: "bp_35", name: "BASE Pro 35", brand: "BASE", kpi: "base_post", val: 28.92 },
+      { id: "bp_35_ep", name: "BASE Pro 35 Extra Promo", brand: "BASE", kpi: "base_post", val: 28.92 },
+      { id: "bp_eu", name: "BASE Pro Europe", brand: "BASE", kpi: "base_post", val: 45.00 },
+      { id: "bp_eu_cd", name: "BASE Pro Europe CLOSING DEAL", brand: "BASE", kpi: "base_post", val: 45.00 },
+      { id: "bp_eu_ep", name: "BASE Pro Europe Extra Promo", brand: "BASE", kpi: "base_post", val: 45.00 },
+      { id: "bp_eu_wd", name: "BASE Pro Europe WEBDEAL", brand: "BASE", kpi: "base_post", val: 45.00 },
+      { id: "bp_wd", name: "BASE Pro World", brand: "BASE", kpi: "base_post", val: 60.00 },
+      { id: "bp_wd_cd", name: "BASE Pro World CLOSING DEAL", brand: "BASE", kpi: "base_post", val: 60.00 },
+      { id: "bp_wd_ep", name: "BASE Pro World Extra Promo", brand: "BASE", kpi: "base_post", val: 60.00 },
+      { id: "bp_wd_wd", name: "BASE Pro World WEBDEAL", brand: "BASE", kpi: "base_post", val: 60.00 }
+    ];
+
+    const VALUE_PRODUCTS = [
+      { id: "ins", name: "Insurance", brand: "Extra", kpi: "val", val: 4.95 },
+      { id: "b_tv_ch", name: "BASE NL & FR TV Channels", brand: "BASE", kpi: "val", val: 4.96 },
+      { id: "b_tv_app", name: "BASE TV App", brand: "BASE", kpi: "val", val: 8.26 },
+      { id: "b_tv_box", name: "BASE TV Box", brand: "BASE", kpi: "val", val: 4.13 },
+      { id: "t_dazn", name: "DAZN Total by Play Sports", brand: "Telenet", kpi: "val", val: 10.33 },
+      { id: "t_dis", name: "Disney+", brand: "Telenet", kpi: "val", val: 6.61 },
+      { id: "t_hbo_p", name: "HBO Max Premium", brand: "Telenet", kpi: "val", val: 6.61 },
+      { id: "t_hbo_s", name: "HBO Max Standard", brand: "Telenet", kpi: "val", val: 4.54 },
+      { id: "t_nf_b", name: "Netflix Basic", brand: "Telenet", kpi: "val", val: 4.54 },
+      { id: "t_nf_p", name: "Netflix Premium", brand: "Telenet", kpi: "val", val: 9.09 },
+      { id: "t_nf_s", name: "Netflix Standard", brand: "Telenet", kpi: "val", val: 7.02 },
+      { id: "t_pm", name: "Play More", brand: "Telenet", kpi: "val", val: 11.15 },
+      { id: "t_ps", name: "Play Sports", brand: "Telenet", kpi: "val", val: 8.26 },
+      { id: "t_psd", name: "Play Sports + DAZN Total", brand: "Telenet", kpi: "val", val: 14.46 },
+      { id: "t_psdb", name: "Play Sports + DAZN Total B2B", brand: "Telenet", kpi: "val", val: 14.46 },
+      { id: "t_str_b", name: "Streamz Basic", brand: "Telenet", kpi: "val", val: 3.71 },
+      { id: "t_str_p", name: "Streamz Premium", brand: "Telenet", kpi: "val", val: 5.78 },
+      { id: "t_tvb", name: "TV-box + TV-zenders", brand: "Telenet", kpi: "val", val: 12.40 },
+      { id: "t_tvbp", name: "TV-box Pro + TV-zenders", brand: "Telenet", kpi: "val", val: 19.12 },
+      { id: "t_tvif", name: "Telenet TV Iconic First", brand: "Telenet", kpi: "val", val: 19.83 },
+      { id: "t_tvz", name: "Basisaanbod: TV-zenders", brand: "Telenet", kpi: "val", val: 4.13 },
+      { id: "t_tvzp", name: "Basisaanbod: TV-zenders Pro", brand: "Telenet", kpi: "val", val: 5.00 },
+      { id: "t_pxl", name: "Passion XL", brand: "Telenet", kpi: "val", val: 16.49 },
+      { id: "t_yt", name: "YouTube Premium - Individual", brand: "Telenet", kpi: "val", val: 11.56 },
+      { id: "t_ytb", name: "YouTube Premium - Individual B2B", brand: "Telenet", kpi: "val", val: 11.56 }
+    ];
+
+    const MIGRATION_CATALOG = [
+      { name: "Insurance", val: 4.95 },
+      { name: "[BASE] Base 0", val: 0.00 },
+      { name: "[BASE] Base 15", val: 12.40 },
+      { name: "[BASE] Base 15 extra promo", val: 12.40 },
+      { name: "[BASE] Base 20", val: 16.53 },
+      { name: "[BASE] Base 20 extra promo", val: 16.53 },
+      { name: "[BASE] Base 29", val: 23.97 },
+      { name: "[BASE] Base 29 extra promo", val: 23.97 },
+      { name: "[BASE] Base 39", val: 32.23 },
+      { name: "[BASE] Base 39 extra promo", val: 32.23 },
+      { name: "[BASE] BASE Pro 11", val: 9.09 },
+      { name: "[BASE] BASE Pro 11 Extra Promo", val: 9.09 },
+      { name: "[BASE] BASE Pro 20", val: 16.53 },
+      { name: "[BASE] BASE Pro 20 Extra Promo", val: 16.53 },
+      { name: "[BASE] BASE Pro 29", val: 23.97 },
+      { name: "[BASE] BASE Pro 29 Extra Promo", val: 23.97 },
+      { name: "[BASE] BASE Pro 35", val: 28.92 },
+      { name: "[BASE] BASE Pro 35 Extra Promo", val: 28.92 },
+      { name: "[BASE] BASE Pro Europe", val: 45.00 },
+      { name: "[BASE] BASE Pro Europe CLOSING DEAL", val: 45.00 },
+      { name: "[BASE] BASE Pro Europe Extra Promo", val: 45.00 },
+      { name: "[BASE] BASE Pro Europe WEBDEAL", val: 45.00 },
+      { name: "[BASE] BASE Pro World", val: 60.00 },
+      { name: "[BASE] BASE Pro World CLOSING DEAL", val: 60.00 },
+      { name: "[BASE] BASE Pro World Extra Promo", val: 60.00 },
+      { name: "[BASE] BASE Pro World WEBDEAL", val: 60.00 },
+      { name: "[BASE] BASE Internet Limited", val: 22.31 },
+      { name: "[BASE] BASE Internet Unlimited", val: 33.06 },
+      { name: "[BASE] BASE Internet Unlimited +", val: 42.15 },
+      { name: "[BASE] BASE NL & FR TV Channels", val: 4.96 },
+      { name: "[BASE] BASE TV App", val: 8.26 },
+      { name: "[BASE] BASE TV Box", val: 4.13 },
+      { name: "[BASE] Tadaam Standard", val: 33.06 },
+      { name: "[BASE] Tadaam Platinum", val: 49.58 },
+      { name: "[BASE] Tadaam Premium", val: 41.32 },
+      { name: "[BASE] 27 Based on you", val: 22.31 },
+      { name: "[BASE] 35 Based on you", val: 28.93 },
+      { name: "[BASE] 45 Based on you", val: 37.19 },
+      { name: "[Telenet] All internet", val: 61.64 },
+      { name: "[Telenet] Internet Basic", val: 39.22 },
+      { name: "[Telenet] Internet Fast Pro", val: 101.97 },
+      { name: "[Telenet] Internet Standard", val: 60.70 },
+      { name: "[Telenet] Internet Standard Pro", val: 84.98 },
+      { name: "[Telenet] Internet Turbo", val: 79.38 },
+      { name: "[Telenet] Social internet", val: 18.68 },
+      { name: "[Telenet] Easy Internet", val: 25.21 },
+      { name: "[Telenet] KLIK/Wigo Mobile", val: 30.63 },
+      { name: "[Telenet] Mobile Basic", val: 13.03 },
+      { name: "[Telenet] Mobile Basic Pro", val: 18.22 },
+      { name: "[Telenet] Mobile Junior", val: 4.65 },
+      { name: "[Telenet] Mobile Plus Pro", val: 22.56 },
+      { name: "[Telenet] Mobile Unlimited", val: 25.41 },
+      { name: "[Telenet] Mobile Unlimited Pro", val: 35.58 },
+      { name: "[Telenet] DAZN Total by Play Sports", val: 10.33 },
+      { name: "[Telenet] Disney+", val: 6.61 },
+      { name: "[Telenet] HBO Max Premium", val: 6.61 },
+      { name: "[Telenet] HBO Max Standard", val: 4.54 },
+      { name: "[Telenet] Netflix Basic", val: 4.54 },
+      { name: "[Telenet] Netflix Premium", val: 9.09 },
+      { name: "[Telenet] Netflix Standard", val: 7.02 },
+      { name: "[Telenet] Play More", val: 11.15 },
+      { name: "[Telenet] Play Sports", val: 8.26 },
+      { name: "[Telenet] Play Sports + DAZN Total", val: 14.46 },
+      { name: "[Telenet] Play Sports + DAZN Total B2B", val: 14.46 },
+      { name: "[Telenet] Streamz Basic", val: 3.71 },
+      { name: "[Telenet] Streamz Premium", val: 5.78 },
+      { name: "[Telenet] TV-box + TV-zenders", val: 12.40 },
+      { name: "[Telenet] TV-box Pro + TV-zenders", val: 19.12 },
+      { name: "[Telenet] Telenet TV Iconic First", val: 19.83 },
+      { name: "[Telenet] Basisaanbod: TV-zenders", val: 4.13 },
+      { name: "[Telenet] Basisaanbod: TV-zenders Pro", val: 5.00 },
+      { name: "[Telenet] Passion XL", val: 16.49 },
+      { name: "[Telenet] YouTube Premium - Individual", val: 11.56 },
+      { name: "[Telenet] YouTube Premium - Individual B2B", val: 11.56 },
+      { name: "[Telenet] All-Internet", val: 54.55 },
+      { name: "[Telenet] All-Internet 150", val: 52.89 },
+      { name: "[Telenet] All-Internet + DTV", val: 66.94 },
+      { name: "[Telenet] All-Internet + DTV (no bundle)", val: 66.94 },
+      { name: "[Telenet] All-Internet (no bundle)", val: 54.55 },
+      { name: "[Telenet] All-Internet + Telenet TV Flow", val: 64.05 },
+      { name: "[Telenet] ONE for 1@home", val: 54.55 },
+      { name: "[Telenet] ONE for 1 Mobile", val: 25.37 },
+      { name: "[Telenet] ONE for 1 Mobile Datasim", val: 0.00 },
+      { name: "[Telenet] ONE for 1 Mobile Limited", val: 18.71 },
+      { name: "[Telenet] ONE for 2@home", val: 54.55 },
+      { name: "[Telenet] ONE for 2 Mobile", val: 25.37 },
+      { name: "[Telenet] ONE for 2 Mobile Datasim", val: 0.00 },
+      { name: "[Telenet] ONE for 2 Mobile Limited", val: 18.71 },
+      { name: "[Telenet] ONE for 3@home", val: 54.55 },
+      { name: "[Telenet] ONE for 3 Mobile", val: 25.37 },
+      { name: "[Telenet] ONE for 3 Mobile Datasim", val: 0.00 },
+      { name: "[Telenet] ONE for 3 Mobile Limited", val: 18.71 },
+      { name: "[Telenet] ONE for 4@home", val: 54.55 },
+      { name: "[Telenet] ONE for 4 Mobile", val: 25.37 },
+      { name: "[Telenet] ONE for 4 Mobile Datasim", val: 0.00 },
+      { name: "[Telenet] ONE for 4 Mobile Limited", val: 18.71 },
+      { name: "[Telenet] ONE for 5@home", val: 54.55 },
+      { name: "[Telenet] ONE for 5 Mobile", val: 25.37 },
+      { name: "[Telenet] ONE for 5 Mobile Datasim", val: 0.00 },
+      { name: "[Telenet] ONE for 5 Mobile Limited", val: 18.71 },
+      { name: "[Telenet] ONE Telephony", val: 1.65 },
+      { name: "[Telenet] ONEup for 1@home", val: 73.56 },
+      { name: "[Telenet] ONEup for 1 Mobile", val: 25.37 },
+      { name: "[Telenet] ONEup for 1 Mobile Datasim", val: 0.00 },
+      { name: "[Telenet] ONEup for 1 Mobile Limited", val: 18.71 },
+      { name: "[Telenet] ONEup for 2@home", val: 73.56 },
+      { name: "[Telenet] ONEup for 2 Mobile", val: 25.37 },
+      { name: "[Telenet] ONEup for 2 Mobile Datasim", val: 0.00 },
+      { name: "[Telenet] ONEup for 2 Mobile Limited", val: 18.71 },
+      { name: "[Telenet] ONEup for 3@home", val: 73.56 },
+      { name: "[Telenet] ONEup for 3 Mobile", val: 25.37 },
+      { name: "[Telenet] ONEup for 3 Mobile Datasim", val: 0.00 },
+      { name: "[Telenet] ONEup for 3 Mobile Limited", val: 18.71 },
+      { name: "[Telenet] ONEup for 4@home", val: 73.56 },
+      { name: "[Telenet] ONEup for 4 Mobile", val: 25.37 },
+      { name: "[Telenet] ONEup for 4 Mobile Datasim", val: 0.00 },
+      { name: "[Telenet] ONEup for 4 Mobile Limited", val: 18.71 },
+      { name: "[Telenet] ONEup for 5@home", val: 73.56 },
+      { name: "[Telenet] ONEup for 5 Mobile", val: 25.37 },
+      { name: "[Telenet] ONEup for 5 Mobile Datasim", val: 0.00 },
+      { name: "[Telenet] ONEup for 5 Mobile Limited", val: 18.71 },
+      { name: "[Telenet] KLIK 1 SIM Limited", val: 65.00 },
+      { name: "[Telenet] KLIK 1 SIM Limited - Datasim", val: 0.00 },
+      { name: "[Telenet] KLIK 1 SIM Unlimited", val: 65.00 },
+      { name: "[Telenet] KLIK 1 SIM Unlimited - Datasim", val: 0.00 },
+      { name: "[Telenet] KLIK 2 SIM Limited", val: 65.00 },
+      { name: "[Telenet] KLIK 2 SIM Limited - Datasim", val: 0.00 },
+      { name: "[Telenet] KLIK 2 SIM Unlimited", val: 65.00 },
+      { name: "[Telenet] KLIK 2 SIM Unlimited - Datasim", val: 0.00 },
+      { name: "[Telenet] KLIK 3 SIM Limited", val: 65.00 },
+      { name: "[Telenet] KLIK 3 SIM Limited - Datasim", val: 0.00 },
+      { name: "[Telenet] KLIK 3 SIM Unlimited", val: 65.00 },
+      { name: "[Telenet] KLIK 3 SIM Unlimited - Datasim", val: 0.00 },
+      { name: "[Telenet] KLIK 4 SIM Limited", val: 65.00 },
+      { name: "[Telenet] KLIK 4 SIM Limited - Datasim", val: 0.00 },
+      { name: "[Telenet] KLIK 4 SIM Unlimited", val: 65.00 },
+      { name: "[Telenet] KLIK 4 SIM Unlimited - Datasim", val: 0.00 },
+      { name: "[Telenet] KLIK 5 SIM Limited", val: 65.00 },
+      { name: "[Telenet] KLIK 5 SIM Limited - Datasim", val: 0.00 },
+      { name: "[Telenet] KLIK 5 SIM Unlimited", val: 65.00 },
+      { name: "[Telenet] KLIK 5 SIM Unlimited - Datasim", val: 0.00 }
+    ];
+
+    let allSales = [];
+
+    // =========================================================================
+    // 4. DATUM & OPEN DAGEN HELPERS (MAANDAG T/M ZATERDAG + TWEEZIJDIG SALDO)
+    // =========================================================================
+    function getOpenDaysInMonth(yearMonth) {
+      const [y, m] = yearMonth.split("-").map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const list = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(y, m - 1, d);
+        if (dt.getDay() !== 0) { // Maandag t/m Zaterdag
+          const mm = String(m).padStart(2, "0");
+          const dd = String(d).padStart(2, "0");
+          list.push(`${y}-${mm}-${dd}`);
+        }
+      }
+      return list;
+    }
+
+    // Berekent voor een gekozen datum het meegenomen saldo van vorige open dagen (ma-za):
+    // Positief = tekort van vorige open dag (doel stijgt)
+    // Negatief = voorsprong van vorige open dag (doel daalt)
+    function getCarryoverForDate(dateStr, kpiKey, baseDailyTarget, salesInMonth) {
+      const monthPrefix = dateStr.slice(0, 7);
+      const openDays = getOpenDaysInMonth(monthPrefix);
+      const idx = openDays.indexOf(dateStr);
+
+      let targetIndex = idx;
+      if (targetIndex === -1) {
+        const prior = openDays.filter(d => d < dateStr);
+        if (prior.length === 0) return 0;
+        return getCarryoverForDate(prior[prior.length - 1], kpiKey, baseDailyTarget, salesInMonth);
+      }
+
+      let carry = 0;
+      for (let i = 0; i < targetIndex; i++) {
+        const dStr = openDays[i];
+        const effectiveTarget = Math.max(0, baseDailyTarget + carry);
+        const soldOnDay = salesInMonth
+          .filter(s => s.date === dStr)
+          .reduce((sum, s) => sum + (Number(s[kpiKey]) || 0), 0);
+        carry = +(effectiveTarget - soldOnDay).toFixed(2);
+      }
+      return carry;
+    }
+
+    // =========================================================================
+    // 5. INITIALISATIE & UI HELPERS
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      const today = new Date().toISOString().split("T")[0];
+      const dateInput = document.getElementById("selectedDate");
+      dateInput.value = today;
+      dateInput.addEventListener("change", () => {
+        document.getElementById("targetMonthInput").value = dateInput.value.slice(0, 7);
+        renderAll();
+      });
+
+      populateSellerDropdown();
+      populateProducts();
+      populateMigrationDropdowns();
+      initFirebaseListeners();
+    });
+
+    function populateSellerDropdown() {
+      const sellerSel = document.getElementById("sellerSelect");
+      const currentVal = sellerSel.value;
+      sellerSel.innerHTML = "";
+      team.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m.name;
+        opt.textContent = m.fte < 1 ? `${m.name} (80%)` : m.name;
+        sellerSel.appendChild(opt);
+      });
+      if (currentVal && team.some(m => m.name === currentVal)) {
+        sellerSel.value = currentVal;
+      }
+    }
+
+    function populateProducts() {
+      const cat = document.getElementById("categorySelect").value;
+      const prodSel = document.getElementById("productSelect");
+      const qtyInp = document.getElementById("qtyInput");
+      const prodLbl = document.getElementById("productLabel");
+
+      prodSel.innerHTML = "";
+
+      if (cat === "hand" || cat === "acc") {
+        prodSel.classList.add("hidden");
+        qtyInp.classList.remove("hidden");
+        qtyInp.value = 1;
+        prodLbl.textContent = cat === "hand" ? "Aantal GSM toestellen" : "Aantal accessoires";
+        return;
+      }
+
+      prodSel.classList.remove("hidden");
+      qtyInp.classList.add("hidden");
+      prodLbl.textContent = "Product / Formule";
+
+      if (cat === "internet") {
+        addOptGroup(prodSel, "🔵 BASE & Tadaam (Base Int)", INTERNET_PRODUCTS.filter(p => p.kpi === "base_int"));
+        addOptGroup(prodSel, "🟡 Telenet (TLNT Int)", INTERNET_PRODUCTS.filter(p => p.kpi === "tlnt_int"));
+      } else if (cat === "mobile") {
+        addOptGroup(prodSel, "🟡 Telenet (TLNT Mob)", MOBILE_PRODUCTS.filter(p => p.kpi === "tlnt_mob"));
+        addOptGroup(prodSel, "🔵 BASE (Base Post)", MOBILE_PRODUCTS.filter(p => p.kpi === "base_post"));
+      } else if (cat === "value") {
+        addOptGroup(prodSel, "🛡️ Verzekering", VALUE_PRODUCTS.filter(p => p.brand === "Extra"));
+        addOptGroup(prodSel, "🔵 BASE TV", VALUE_PRODUCTS.filter(p => p.brand === "BASE"));
+        addOptGroup(prodSel, "🟡 Telenet TV & Streaming", VALUE_PRODUCTS.filter(p => p.brand === "Telenet"));
+      }
+    }
+
+    function addOptGroup(selectEl, label, items) {
+      const grp = document.createElement("optgroup");
+      grp.label = label;
+      items.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        opt.textContent = `${item.name} (€ ${item.val.toFixed(2).replace(".", ",")})`;
+        grp.appendChild(opt);
+      });
+      selectEl.appendChild(grp);
+    }
+
+    function populateMigrationDropdowns() {
+      const oldSel = document.getElementById("oldProductSelect");
+      const newSel = document.getElementById("newProductSelect");
+      oldSel.innerHTML = "";
+      newSel.innerHTML = "";
+
+      MIGRATION_CATALOG.forEach((item, idx) => {
+        const label = `${item.name} (€ ${item.val.toFixed(2).replace(".", ",")})`;
+        oldSel.add(new Option(label, idx));
+        newSel.add(new Option(label, idx));
+      });
+      updateMigrationPreview();
+    }
+
+    function toggleMigrationMode() {
+      const isMig = document.getElementById("isMigration").checked;
+      document.getElementById("normalCategoryBox").classList.toggle("hidden", isMig);
+      document.getElementById("normalProductBox").classList.toggle("hidden", isMig);
+      document.getElementById("migrationBox").classList.toggle("hidden", !isMig);
+      document.getElementById("migrationPreview").classList.toggle("hidden", !isMig);
+      if (isMig) updateMigrationPreview();
+    }
+
+    function updateMigrationPreview() {
+      const oldIdx = parseInt(document.getElementById("oldProductSelect").value || 0, 10);
+      const newIdx = parseInt(document.getElementById("newProductSelect").value || 0, 10);
+      const oldVal = MIGRATION_CATALOG[oldIdx]?.val || 0;
+      const newVal = MIGRATION_CATALOG[newIdx]?.val || 0;
+      const diff = Math.max(0, +(newVal - oldVal).toFixed(2));
+
+      document.getElementById("migFormulaText").textContent =
+        `Nieuw € ${newVal.toFixed(2).replace(".", ",")} − Oud € ${oldVal.toFixed(2).replace(".", ",")}`;
+      document.getElementById("migResultText").textContent = diff.toFixed(2).replace(".", ",");
+    }
+
+    // =========================================================================
+    // 6. FIREBASE SYNC & DATA MUTATIES
+    // =========================================================================
+    function initFirebaseListeners() {
+      db.ref("dbmeir_data/targets").on("value", snap => {
+        if (snap.exists()) {
+          targets = { ...targets, ...snap.val() };
+        }
+        renderAll();
+      });
+
+      db.ref("dbmeir_data/team").on("value", snap => {
+        if (snap.exists()) {
+          const val = snap.val();
+          team = Array.isArray(val) ? val : Object.values(val);
+        } else {
+          team = [...DEFAULT_TEAM];
+        }
+        populateSellerDropdown();
+        renderAdminTeamList();
+        renderAll();
+      });
+
+      db.ref("dbmeir_data/sales").on("value", snap => {
+        const raw = snap.val() || {};
+        allSales = Object.entries(raw).map(([key, val]) => ({ id: key, ...val }));
+        renderAll();
+      });
+    }
+
+    function addSale() {
+      const seller = document.getElementById("sellerSelect").value;
+      const date = document.getElementById("selectedDate").value;
+      const isMig = document.getElementById("isMigration").checked;
+
+      if (!seller) return;
+
+      let entry = {
+        seller,
+        date,
+        timestamp: Date.now(),
+        isMigration: isMig,
+        base_int: 0,
+        tlnt_int: 0,
+        base_post: 0,
+        tlnt_mob: 0,
+        acc: 0,
+        hand: 0,
+        val: 0,
+        label: ""
+      };
+
+      if (isMig) {
+        const oldIdx = parseInt(document.getElementById("oldProductSelect").value, 10);
+        const newIdx = parseInt(document.getElementById("newProductSelect").value, 10);
+        const oldItem = MIGRATION_CATALOG[oldIdx];
+        const newItem = MIGRATION_CATALOG[newIdx];
+        const addedVal = Math.max(0, +(newItem.val - oldItem.val).toFixed(2));
+
+        entry.val = addedVal;
+        entry.label = `🔄 Migratie: ${oldItem.name} → ${newItem.name}`;
+      } else {
+        const cat = document.getElementById("categorySelect").value;
+        if (cat === "hand" || cat === "acc") {
+          const qty = Math.max(1, parseInt(document.getElementById("qtyInput").value || 1, 10));
+          entry[cat] = qty;
+          entry.label = cat === "hand" ? `📲 HAND (${qty}x)` : `🎧 ACC (${qty}x)`;
+        } else {
+          const prodId = document.getElementById("productSelect").value;
+          const pool = [...INTERNET_PRODUCTS, ...MOBILE_PRODUCTS, ...VALUE_PRODUCTS];
+          const prod = pool.find(p => p.id === prodId);
+          if (!prod) return;
+
+          if (prod.kpi !== "val") {
+            entry[prod.kpi] = 1;
+          }
+          entry.val = prod.val;
+          entry.label = `${prod.name}`;
+        }
+      }
+
+      db.ref("dbmeir_data/sales").push(entry);
+    }
+
+    function deleteSale(id) {
+      db.ref(`dbmeir_data/sales/${id}`).remove();
+    }
+
+    // =========================================================================
+    // 7. KLEURSTATUS & RENDERING
+    // =========================================================================
+    function getStatusClasses(pct) {
+      if (pct >= 100) {
+        return {
+          bg: "bg-emerald-500/15 border-emerald-500/40",
+          text: "text-emerald-300",
+          bar: "bg-emerald-400"
+        };
+      } else if (pct >= 80) {
+        return {
+          bg: "bg-yellow-400/15 border-yellow-400/40",
+          text: "text-yellow-200",
+          bar: "bg-yellow-300"
+        };
+      } else if (pct >= 50) {
+        return {
+          bg: "bg-orange-500/15 border-orange-500/40",
+          text: "text-orange-300",
+          bar: "bg-orange-400"
+        };
+      } else {
+        return {
+          bg: "bg-rose-500/15 border-rose-500/40",
+          text: "text-rose-300",
+          bar: "bg-rose-500"
+        };
+      }
+    }
+
+    function formatSmartNum(num) {
+      const rounded = +num.toFixed(1);
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
+
+    function renderAll() {
+      const selDate = document.getElementById("selectedDate").value;
+      const monthPrefix = selDate.slice(0, 7);
+      const openDaysCount = Number(targets.workdays) || getOpenDaysInMonth(monthPrefix).length || 26;
+      document.getElementById("workdaysDisplay").textContent = openDaysCount;
+
+      const daySales = allSales.filter(s => s.date === selDate);
+      const monthSales = allSales.filter(s => (s.date || "").startsWith(monthPrefix));
+
+      const kpis = [
+        { key: "base_int", label: "Base Int", brand: "BASE", isCurrency: false },
+        { key: "tlnt_int", label: "★ TLNT Int", brand: "Telenet", isCurrency: false },
+        { key: "base_post", label: "Base Post", brand: "BASE", isCurrency: false },
+        { key: "tlnt_mob", label: "★ TLNT Mob", brand: "Telenet", isCurrency: false },
+        { key: "acc", label: "ACC", brand: "Hardware", isCurrency: false },
+        { key: "hand", label: "HAND", brand: "GSM", isCurrency: false },
+        { key: "val", label: "VAL", brand: "Value (€)", isCurrency: true }
+      ];
+
+      let bestKey = null;
+      let bestDayPct = 0;
+
+      const computed = kpis.map(k => {
+        const dayVal = daySales.reduce((acc, s) => acc + (Number(s[k.key]) || 0), 0);
+        const monthVal = monthSales.reduce((acc, s) => acc + (Number(s[k.key]) || 0), 0);
+        const monthTarget = Number(targets[k.key]) || 1;
+        const baseDayTarget = monthTarget / openDaysCount;
+
+        // Zodra het maandtarget gehaald is, geen verrekening meer: gewoon het basisdagtarget
+        const monthTargetReached = monthVal >= monthTarget;
+        const carryOver = monthTargetReached
+          ? 0
+          : getCarryoverForDate(selDate, k.key, baseDayTarget, monthSales);
+        const effectiveDayTarget = monthTargetReached
+          ? baseDayTarget
+          : Math.max(0, baseDayTarget + carryOver);
+
+        const dayPct = effectiveDayTarget > 0
+          ? (dayVal / effectiveDayTarget) * 100
+          : (dayVal > 0 ? 100 : 0);
+        const monthPct = (monthVal / monthTarget) * 100;
+
+        if (dayVal > 0 && dayPct > bestDayPct) {
+          bestDayPct = dayPct;
+          bestKey = k.key;
+        }
+
+        return {
+          ...k,
+          dayVal,
+          monthVal,
+          monthTarget,
+          baseDayTarget,
+          carryOver,
+          effectiveDayTarget,
+          monthTargetReached,
+          dayPct,
+          monthPct
+        };
+      });
+
+      const leaderBanner = document.getElementById("leaderBanner");
+      if (bestKey) {
+        const winner = computed.find(c => c.key === bestKey);
+        leaderBanner.textContent = `👑 Dagleider: ${winner.label} (${Math.round(winner.dayPct)}% van dagtarget)`;
+        leaderBanner.classList.remove("hidden");
+      } else {
+        leaderBanner.classList.add("hidden");
+      }
+
+      const kpiGrid = document.getElementById("kpiGrid");
+      kpiGrid.innerHTML = "";
+
+      computed.forEach(c => {
+        const isLeader = c.key === bestKey;
+        const st = getStatusClasses(c.monthPct);
+        const dayDisplay = c.isCurrency ? `€ ${c.dayVal.toFixed(0)}` : c.dayVal;
+        const dayTargetDisplay = c.isCurrency
+          ? `€ ${Math.round(c.effectiveDayTarget)}`
+          : formatSmartNum(c.effectiveDayTarget);
+
+        let statusBadgeHtml = "";
+        if (c.monthTargetReached) {
+          statusBadgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-500/40">🏆 Maand binnen</span>`;
+        } else if (c.carryOver > 0.05) {
+          const txt = c.isCurrency ? `+€${Math.round(c.carryOver)} tekort` : `+${formatSmartNum(c.carryOver)} tekort`;
+          statusBadgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-500/40">${txt}</span>`;
+        } else if (c.carryOver < -0.05) {
+          const absVal = Math.abs(c.carryOver);
+          const txt = c.isCurrency ? `-€${Math.round(absVal)} voor` : `-${formatSmartNum(absVal)} voor`;
+          statusBadgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-500/40">${txt}</span>`;
+        }
+
+        const monthDisplay = c.isCurrency ? `€ ${c.monthVal.toFixed(0)}` : c.monthVal;
+        const monthTargetDisplay = c.isCurrency ? `€ ${c.monthTarget}` : c.monthTarget;
+
+        const card = document.createElement("div");
+        card.className = `relative rounded-2xl border p-3.5 transition ${st.bg} ${isLeader ? "leader-card" : ""}`;
+        card.innerHTML = `
+          ${isLeader ? `
+            <div title="Koploper van vandaag!" class="crown-badge absolute -top-3.5 -right-2 bg-amber-400 text-slate-950 text-xs font-black px-2 py-0.5 rounded-full flex items-center gap-1 shadow-md">
+              <span>👑</span><span>#1</span>
+            </div>
+          ` : ""}
+          <div class="flex items-center justify-between text-[11px] font-semibold opacity-80 mb-1">
+            <span>${c.brand}</span>
+            <span class="${st.text}">${Math.round(c.monthPct)}%</span>
+          </div>
+          <div class="text-xs font-bold text-white mb-2 flex items-center justify-between gap-1 flex-wrap">
+            <span>${c.label}</span>
+            ${statusBadgeHtml}
+          </div>
+          <div class="flex items-baseline justify-between">
+            <div>
+              <span class="text-xl font-black text-white">${dayDisplay}</span>
+              <span class="text-[11px] text-slate-300">/ ${dayTargetDisplay} dag</span>
+            </div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
+            <span>Maand: <strong class="text-white">${monthDisplay}</strong></span>
+            <span>/ ${monthTargetDisplay}</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-950/50 rounded-full overflow-hidden mt-1.5">
+            <div class="h-full ${st.bar}" style="width: ${Math.min(100, Math.round(c.monthPct))}%"></div>
+          </div>
+        `;
+        kpiGrid.appendChild(card);
+      });
+
+      renderTeamTable(monthSales);
+      renderDayLog(daySales);
+    }
+
+    function renderTeamTable(monthSales) {
+      const tbody = document.getElementById("teamTableBody");
+      tbody.innerHTML = "";
+
+      const totalFte = team.reduce((sum, m) => sum + (Number(m.fte) || 1), 0) || 1;
+
+      team.forEach(member => {
+        const mSales = monthSales.filter(s => s.seller === member.name);
+        const share = (Number(member.fte) || 1) / totalFte;
+
+        const sums = {
+          base_int: mSales.reduce((a, s) => a + (Number(s.base_int) || 0), 0),
+          tlnt_int: mSales.reduce((a, s) => a + (Number(s.tlnt_int) || 0), 0),
+          base_post: mSales.reduce((a, s) => a + (Number(s.base_post) || 0), 0),
+          tlnt_mob: mSales.reduce((a, s) => a + (Number(s.tlnt_mob) || 0), 0),
+          acc: mSales.reduce((a, s) => a + (Number(s.acc) || 0), 0),
+          hand: mSales.reduce((a, s) => a + (Number(s.hand) || 0), 0),
+          val: mSales.reduce((a, s) => a + (Number(s.val) || 0), 0)
         };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app, "https://dbmeir-sales-default-rtdb.europe-west1.firebasedatabase.app");
-
-        const MANAGER_PIN = "1234";
-        const WORK_DAYS_IN_MONTH = 22;
-
-        const PRODUCTS = {
-            mobile: [
-                { name: "27 Based on you", value: 22.31 },
-                { name: "35 Based on you", value: 28.93 },
-                { name: "45 Based on you", value: 37.19 },
-                { name: "BASE 0", value: 0.00 },
-                { name: "BASE 10", value: 8.26 },
-                { name: "BASE 15", value: 12.40 },
-                { name: "BASE 15 Classic", value: 12.40 },
-                { name: "BASE 15 CLOSING DEAL", value: 12.40 },
-                { name: "BASE 15 Extra Promo", value: 12.40 },
-                { name: "BASE 15 WEBDEAL", value: 12.40 },
-                { name: "BASE 20", value: 16.53 },
-                { name: "BASE 20 CLOSING DEAL", value: 16.53 },
-                { name: "BASE 20 Extra Promo", value: 16.53 },
-                { name: "BASE 20 WEBDEAL", value: 16.53 },
-                { name: "BASE 25", value: 20.66 },
-                { name: "BASE 29", value: 23.97 },
-                { name: "BASE 29 CLOSING DEAL", value: 23.97 },
-                { name: "BASE 29 Extra Promo", value: 23.97 },
-                { name: "BASE 29 WEBDEAL", value: 23.97 },
-                { name: "BASE 30", value: 24.79 },
-                { name: "BASE 35", value: 28.93 },
-                { name: "BASE 39", value: 32.23 },
-                { name: "BASE 39 CLOSING DEAL", value: 32.23 },
-                { name: "BASE 39 Extra Promo", value: 32.23 },
-                { name: "BASE 39 WEBDEAL", value: 32.23 },
-                { name: "BASE 45", value: 37.19 },
-                { name: "BASE 59", value: 48.76 },
-                { name: "BASE Business M2M", value: 0.00 },
-                { name: "BASE business Mobile 1", value: 0.00 },
-                { name: "BASE business Mobile 2", value: 0.00 },
-                { name: "BASE business Mobile 3", value: 0.00 },
-                { name: "BASE MAX 45", value: 37.19 },
-                { name: "BASE Pro 11", value: 9.09 },
-                { name: "BASE Pro 11 CLOSING DEAL", value: 9.09 },
-                { name: "BASE Pro 11 Extra Promo", value: 9.09 },
-                { name: "BASE Pro 11 WEBDEAL", value: 9.09 },
-                { name: "BASE Pro 20", value: 16.53 },
-                { name: "BASE Pro 20 CLOSING DEAL", value: 16.53 },
-                { name: "BASE Pro 20 Extra Promo", value: 16.53 },
-                { name: "BASE Pro 20 WEBDEAL", value: 16.53 },
-                { name: "BASE Pro 29", value: 23.97 },
-                { name: "BASE Pro 29 CLOSING DEAL", value: 23.97 },
-                { name: "BASE Pro 29 Extra Promo", value: 23.97 },
-                { name: "BASE Pro 29 WEBDEAL", value: 23.97 },
-                { name: "BASE Pro 35", value: 28.92 },
-                { name: "BASE Pro 35 CLOSING DEAL", value: 28.92 },
-                { name: "BASE Pro 35 Extra Promo", value: 28.92 },
-                { name: "BASE Pro 35 WEBDEAL", value: 28.92 },
-                { name: "BASE Pro Europe", value: 37.19 },
-                { name: "BASE Pro Europe CLOSING DEAL", value: 37.19 },
-                { name: "BASE Pro Europe Extra Promo", value: 37.19 },
-                { name: "BASE Pro Europe WEBDEAL", value: 37.19 },
-                { name: "BASE Pro World", value: 49.58 },
-                { name: "BASE Pro World CLOSING DEAL", value: 49.58 },
-                { name: "BASE Pro World Extra Promo", value: 49.58 },
-                { name: "BASE Pro World WEBDEAL", value: 49.58 },
-                { name: "Legacy Base", value: 0.00 },
-                { name: "M2M National Small", value: 0.00 },
-                { name: "M2M Roaming Large", value: 0.00 },
-                { name: "M2M Roaming Small", value: 0.00 },
-                { name: "Mobiel Bedrijfsplan", value: 0.00 },
-                { name: "Mobile Basic", value: 13.02 },
-                { name: "Mobile Basic Pro", value: 18.22 },
-                { name: "Mobile Junior", value: 4.65 },
-                { name: "Mobile Plus Pro", value: 22.56 },
-                { name: "Mobile Unlimited", value: 25.41 },
-                { name: "Mobile Unlimited Pro", value: 35.58 },
-                { name: "Mobile Unlimited Pro+World", value: 56.40 },
-                { name: "Prepaid", value: 7.50 },
-                { name: "PRO Connect", value: 23.97 },
-                { name: "PRO Connect CLOSING DEAL", value: 23.97 },
-                { name: "PRO Connect WEBDEAL", value: 23.97 },
-                { name: "PRO Start", value: 8.26 },
-                { name: "PRO Travel", value: 41.32 },
-                { name: "PRO Travel XL", value: 82.64 },
-                { name: "TURK TLKM Eko 15", value: 12.40 },
-                { name: "TURK TLKM Max 45", value: 37.19 },
-                { name: "TURK TLKM Relax 30", value: 24.79 },
-                { name: "Unlimited Based on you", value: 33.06 }
-            ],
-            internet: [
-                { name: "Internet", value: 25.21 },
-                { name: "Internet Basic", value: 39.22 },
-                { name: "Internet Standaard", value: 60.70 },
-                { name: "Internet Turbo", value: 79.38 },
-                { name: "Internet Fast Pro", value: 101.97 },
-                { name: "Standard Pro", value: 84.98 },
-                { name: "Sociaal internet", value: 18.68 },
-                { name: "BASE Internet Limited", value: 22.31 },
-                { name: "BASE Internet Unlimited", value: 33.06 },
-                { name: "BASE Internet Unlimited +", value: 42.15 },
-                { name: "Telenet All-Internet", value: 42.15 },
-                { name: "Telenet All-Internet + TV", value: 65.00 },
-                { name: "Telenet Business Fibernet", value: 53.72 },
-                { name: "Telenet Business Internet", value: 41.32 },
-                { name: "Telenet E-Lease Internet", value: 33.06 },
-                { name: "Telenet Fiber 200", value: 33.06 },
-                { name: "Telenet Fiber 400", value: 42.15 },
-                { name: "Telenet Fibernet", value: 45.00 },
-                { name: "Telenet Giga Fiber", value: 53.72 },
-                { name: "Telenet Internet", value: 33.06 },
-                { name: "Telenet Internet 50", value: 25.00 },
-                { name: "Telenet Internet 100", value: 30.00 },
-                { name: "Telenet Internet Start", value: 23.14 },
-                { name: "Telenet KLIK Internet", value: 49.58 },
-                { name: "Telenet Netwacht", value: 15.00 },
-                { name: "Telenet One", value: 64.46 },
-                { name: "Telenet OneUp", value: 79.34 },
-                { name: "Telenet Safespot+", value: 5.00 },
-                { name: "Telenet Standard", value: 35.00 },
-                { name: "Telenet Tigi", value: 30.00 },
-                { name: "Telenet Whop", value: 55.00 },
-                { name: "Telenet Whoppa", value: 70.00 },
-                { name: "Telenet Wigo", value: 70.00 },
-                { name: "Telenet Wigo S / M / L", value: 65.00 },
-                { name: "Telenet KLIK", value: 49.58 },
-                { name: "Telenet Business Internet Start", value: 30.00 },
-                { name: "Telenet Business Internet Comfort", value: 45.00 },
-                { name: "Telenet Business Internet Intense", value: 60.00 }
-            ],
-            loose_value: [
-                { name: "HBO max premium", value: 6.61 },
-                { name: "HBO max Standaard", value: 4.54 },
-                { name: "play sport", value: 8.26 },
-                { name: "Play Sports + DAZN Total", value: 14.46 },
-                { name: "Streamz premium", value: 5.78 },
-                { name: "Streamz Premium", value: 9.09 },
-                { name: "TV-box  + TV-zenders", value: 12.40 },
-                { name: "TV-box Pro + TV-zenders", value: 19.12 },
-                { name: "disney +", value: 6.61 },
-                { name: "netflix basic", value: 4.54 },
-                { name: "netflix premium", value: 9.09 },
-                { name: "netflxi standaard", value: 7.02 },
-                { name: "BASE Extra Data", value: 4.13 },
-                { name: "BASE NL & FR TV Channels", value: 4.96 },
-                { name: "BASE TV App", value: 8.26 },
-                { name: "BASE TV Box", value: 4.13 },
-                { name: "Basisaanbod: TV-zenders", value: 4.13 },
-                { name: "Basisaanbod: TV-zenders Pro", value: 5.78 },
-                { name: "Data SIM Unlimited", value: 0.00 },
-                { name: "Data SIM Unlimited Pro", value: 17.35 },
-                { name: "Insurance", value: 4.95 },
-                { name: "Option FR", value: 2.25 },
-                { name: "Phone2Go", value: 15.04 },
-                { name: "Prijs volgens verbruik", value: 0.00 },
-                { name: "Prijs volgens verbruik telefonie", value: 0.00 },
-                { name: "PRO Connect", value: 23.97 },
-                { name: "PRO Connect CLOSING DEAL", value: 23.97 },
-                { name: "PRO Connect WEBDEAL", value: 23.97 },
-                { name: "PRO Start", value: 8.26 },
-                { name: "PRO Travel", value: 41.32 },
-                { name: "PRO Travel XL", value: 82.64 },
-                { name: "RTL Séries Pass", value: 0.00 },
-                { name: "SMS 5", value: 0.00 },
-                { name: "Tadaam Platinum", value: 49.59 },
-                { name: "Tadaam Premium", value: 41.32 },
-                { name: "Tadaam Standard", value: 33.06 },
-                { name: "Voice Europe", value: 0.00 },
-                { name: "Voice Pro Multi", value: 23.14 },
-                { name: "Voice Pro Multi Licence", value: 0.00 },
-                { name: "VRT net gemist", value: 0.00 },
-                { name: "Wifi Business Diensten", value: 23.14 },
-                { name: "Wifi Workpass", value: 23.14 },
-                { name: "Worldmin 10 euro", value: 8.26 },
-                { name: "Worldmin 30 euro", value: 24.79 }
-            ]
+        const cell = (val, targetKey, isEuro = false) => {
+          const indTarget = Math.max(0.1, (Number(targets[targetKey]) || 1) * share);
+          const pct = (val / indTarget) * 100;
+          const st = getStatusClasses(pct);
+          const formatted = isEuro ? `€ ${val.toFixed(2).replace(".", ",")}` : val;
+          return `<span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold border ${st.bg} ${st.text}">${formatted}</span>`;
         };
 
-        const SHOP_MONTHLY_TARGETS = {
-            internet: 192,
-            mobile: 457,
-            value: 23730,
-            gsm: 209,
-            acc: 136
-        };
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-800/40 transition";
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 font-semibold text-white">
+            ${member.name}
+            ${member.fte < 1 ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">80%</span>' : ''}
+          </td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.base_int, "base_int")}</td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.tlnt_int, "tlnt_int")}</td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.base_post, "base_post")}</td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.tlnt_mob, "tlnt_mob")}</td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.acc, "acc")}</td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.hand, "hand")}</td>
+          <td class="py-2.5 px-4 text-right">${cell(sums.val, "val", true)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
 
-        let defaultTeam = [
-            { id: 1, name: "Tom", regime: 100 },
-            { id: 2, name: "Mohit", regime: 100 },
-            { id: 3, name: "Gwendoline", regime: 100 },
-            { id: 4, name: "Cosmin", regime: 100 },
-            { id: 5, name: "Saskia", regime: 100 },
-            { id: 6, name: "Louise", regime: 100 },
-            { id: 7, name: "Amel", regime: 80 },
-            { id: 8, name: "Dominique", regime: 100 },
-            { id: 9, name: "Redje", regime: 100 },
-            { id: 10, name: "Najib", regime: 80 },
-            { id: 11, name: "Robbe", regime: 100 },
-            { id: 12, name: "Erkhem", regime: 100 }
-        ];
+    function renderDayLog(daySales) {
+      const list = document.getElementById("salesLogList");
+      document.getElementById("dayLogCount").textContent = `${daySales.length} registraties`;
+      list.innerHTML = "";
 
-        let team = [...defaultTeam];
-        let salesData = {};
+      if (daySales.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">Nog geen verkopen geregistreerd op deze datum.</p>`;
+        return;
+      }
 
-        onValue(ref(db, 'dbmeir_data'), (snapshot) => {
-            const data = snapshot.val();
-            if (data && data.team) {
-                let rawTeam = data.team;
-                team = Array.isArray(rawTeam) ? rawTeam.filter(Boolean) : Object.values(rawTeam).filter(Boolean);
-                if (team.length === 0) team = [...defaultTeam];
-                salesData = data.sales || {};
-            } else {
-                team = [...defaultTeam];
-                salesData = {};
-                syncToCloud();
-            }
-            populateSellerDropdown();
-            updateDashboard();
-            if(!document.getElementById("managerControls").classList.contains("hidden")) {
-                renderTeamManagerList();
-            }
-        });
+      daySales.slice().reverse().forEach(item => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between bg-slate-800/60 border border-slate-800 rounded-xl px-3 py-2 text-xs";
+        row.innerHTML = `
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold text-amber-300">${item.seller}</span>
+            <span class="text-slate-300">${item.label}</span>
+            ${item.val > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">+€ ${Number(item.val).toFixed(2).replace(".", ",")}</span>` : ""}
+          </div>
+          <button onclick="deleteSale('${item.id}')" class="text-slate-500 hover:text-rose-400 px-2 py-1 transition" title="Verwijderen">🗑️</button>
+        `;
+        list.appendChild(row);
+      });
+    }
 
-        function syncToCloud() {
-            set(ref(db, 'dbmeir_data'), {
-                team: team,
-                sales: salesData
-            });
-        }
+    // =========================================================================
+    // 8. MANAGER ADMIN MODAL
+    // =========================================================================
+    function openPinModal() {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").classList.add("hidden");
+      document.getElementById("pinStep").classList.remove("hidden");
+      document.getElementById("adminContentStep").classList.add("hidden");
+      const modal = document.getElementById("adminModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
 
-        window.initData = function() {
-            onCategoryChange();
-        }
+    function closeAdminModal() {
+      const modal = document.getElementById("adminModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
 
-        window.populateSellerDropdown = function() {
-            const select = document.getElementById("sellerSelect");
-            if (!select) return;
-            
-            const savedSeller = localStorage.getItem("dbmeir_selected_seller");
-            select.innerHTML = "";
-            
-            team.forEach(m => {
-                if(!m || !m.name) return;
-                let opt = document.createElement("option");
-                opt.value = m.name;
-                opt.innerText = `${m.name} (${m.regime}%)`;
-                select.appendChild(opt);
-            });
+    function verifyPin() {
+      const pin = document.getElementById("pinInput").value;
+      if (pin === MANAGER_PIN) {
+        document.getElementById("pinStep").classList.add("hidden");
+        document.getElementById("adminContentStep").classList.remove("hidden");
+        switchAdminTab("targets");
 
-            if (savedSeller && [...select.options].some(o => o.value === savedSeller)) {
-                select.value = savedSeller;
-            }
-        }
+        const selMonth = document.getElementById("selectedDate").value.slice(0, 7) || targets.month;
+        document.getElementById("targetMonthInput").value = selMonth;
+        document.getElementById("t_workdays").value = targets.workdays;
+        document.getElementById("t_base_int").value = targets.base_int;
+        document.getElementById("t_tlnt_int").value = targets.tlnt_int;
+        document.getElementById("t_base_post").value = targets.base_post;
+        document.getElementById("t_tlnt_mob").value = targets.tlnt_mob;
+        document.getElementById("t_acc").value = targets.acc;
+        document.getElementById("t_hand").value = targets.hand;
+        document.getElementById("t_val").value = targets.val;
 
-        window.onSellerChange = function() {
-            const select = document.getElementById("sellerSelect");
-            if (select) {
-                localStorage.setItem("dbmeir_selected_seller", select.value);
-            }
-        }
+        refreshDailyTargetPreview();
+        renderAdminTeamList();
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    }
 
-        window.onCategoryChange = function() {
-            const cat = document.getElementById("categorySelect").value;
-            const pGroup = document.getElementById("productGroup");
-            const pSelect = document.getElementById("productSelect");
-            const mGroup = document.getElementById("migrationGroup");
-            const hGroup = document.getElementById("hardwareGroup");
+    function switchAdminTab(tab) {
+      const isTargets = tab === "targets";
+      document.getElementById("targetsTab").classList.toggle("hidden", !isTargets);
+      document.getElementById("teamTab").classList.toggle("hidden", isTargets);
 
-            pGroup.classList.add("hidden");
-            mGroup.classList.add("hidden");
-            document.getElementById("oldProductGroup").classList.add("hidden");
-            hGroup.classList.add("hidden");
+      document.getElementById("tabTargetsBtn").className = isTargets
+        ? "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950"
+        : "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700";
 
-            if (cat === "mobile" || cat === "internet" || cat === "loose_value") {
-                pGroup.classList.remove("hidden");
-                pSelect.innerHTML = "";
-                PRODUCTS[cat].forEach((p) => {
-                    let opt = document.createElement("option");
-                    opt.value = p.value;
-                    opt.innerText = `${p.name} (€ ${p.value.toFixed(2)})`;
-                    pSelect.appendChild(opt);
-                });
-                
-                if (cat === "mobile") {
-                    mGroup.classList.remove("hidden");
-                    populateOldProductDropdown(cat);
-                }
-            } else if (cat === "hardware") {
-                hGroup.classList.remove("hidden");
-            }
-        }
+      document.getElementById("tabTeamBtn").className = !isTargets
+        ? "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950"
+        : "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700";
+    }
 
-        function populateOldProductDropdown(category) {
-            const oldSelect = document.getElementById("oldProductSelect");
-            oldSelect.innerHTML = "";
-            PRODUCTS[category].forEach((p) => {
-                let opt = document.createElement("option");
-                opt.value = p.value;
-                opt.innerText = `${p.name} (€ ${p.value.toFixed(2)})`;
-                oldSelect.appendChild(opt);
-            });
-        }
+    function suggestMonthWorkdays(forceOverwrite = false) {
+      const ym = document.getElementById("targetMonthInput").value;
+      if (!ym) return;
+      const openDays = getOpenDaysInMonth(ym).length;
+      const wdInput = document.getElementById("t_workdays");
+      if (forceOverwrite || !wdInput.value) {
+        wdInput.value = openDays;
+      }
+      refreshDailyTargetPreview();
+    }
 
-        window.toggleMigrationInput = function() {
-            const isMig = document.getElementById("isMigration").checked;
-            const oGroup = document.getElementById("oldProductGroup");
-            if (isMig) oGroup.classList.remove("hidden");
-            else oGroup.classList.add("hidden");
-        }
+    function refreshDailyTargetPreview() {
+      const wd = Math.max(1, Number(document.getElementById("t_workdays").value) || 26);
+      const keys = ["base_int", "tlnt_int", "base_post", "tlnt_mob", "acc", "hand"];
+      keys.forEach(k => {
+        const mVal = Number(document.getElementById(`t_${k}`).value) || 0;
+        document.getElementById(`d_${k}`).textContent = (mVal / wd).toFixed(1);
+      });
+      const valMonth = Number(document.getElementById("t_val").value) || 0;
+      document.getElementById("d_val").textContent = `€ ${(valMonth / wd).toFixed(0)}`;
+    }
 
-        window.submitSale = function() {
-            const seller = document.getElementById("sellerSelect").value;
-            const cat = document.getElementById("categorySelect").value;
-            if (!seller) return alert("Selecteer een verkoper!");
+    function saveTargets() {
+      const updated = {
+        month: document.getElementById("targetMonthInput").value || targets.month,
+        workdays: Math.max(1, Number(document.getElementById("t_workdays").value) || 26),
+        base_int: Number(document.getElementById("t_base_int").value) || 0,
+        tlnt_int: Number(document.getElementById("t_tlnt_int").value) || 0,
+        base_post: Number(document.getElementById("t_base_post").value) || 0,
+        tlnt_mob: Number(document.getElementById("t_tlnt_mob").value) || 0,
+        acc: Number(document.getElementById("t_acc").value) || 0,
+        hand: Number(document.getElementById("t_hand").value) || 0,
+        val: Number(document.getElementById("t_val").value) || 0
+      };
+      db.ref("dbmeir_data/targets").set(updated);
+      closeAdminModal();
+    }
 
-            if (!salesData[seller]) {
-                salesData[seller] = { internet: 0, mobile: 0, value: 0, gsm: 0, acc: 0 };
-            }
+    function renderAdminTeamList() {
+      const container = document.getElementById("adminTeamList");
+      if (!container) return;
+      container.innerHTML = "";
 
-            if (cat === "mobile" || cat === "internet") {
-                const newPrice = parseFloat(document.getElementById("productSelect").value) || 0;
-                const isMig = document.getElementById("isMigration").checked;
+      team.forEach((m, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between px-3.5 py-2.5 text-xs bg-slate-900/60";
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-white">${m.name}</span>
+            <button onclick="toggleMemberFte(${idx})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold transition">
+              ${m.fte < 1 ? "80%" : "100%"}
+            </button>
+          </div>
+          <button onclick="removeTeamMember(${idx})" class="text-rose-400 hover:text-rose-300 font-semibold px-2 py-1 rounded hover:bg-rose-500/10 transition">
+            Verwijderen
+          </button>
+        `;
+        container.appendChild(row);
+      });
+    }
 
-                if (isMig && cat === "mobile") {
-                    const oldPrice = parseFloat(document.getElementById("oldProductSelect").value) || 0;
-                    const diff = newPrice - oldPrice;
-                    const addedValue = diff > 0 ? diff : 0;
+    function addTeamMember() {
+      const nameInp = document.getElementById("newMemberName");
+      const fteSel = document.getElementById("newMemberFte");
+      const name = (nameInp.value || "").trim();
+      if (!name) return;
+      if (team.some(m => m.name.toLowerCase() === name.toLowerCase())) return;
 
-                    salesData[seller].value += addedValue;
-                    alert(`Upgrade berekend voor ${seller}!\nNieuw (€${newPrice.toFixed(2)}) - Oud (€${oldPrice.toFixed(2)}) = +€${addedValue.toFixed(2)} toegevoegd aan Value.`);
-                } else {
-                    if (cat === "mobile") salesData[seller].mobile += 1;
-                    else salesData[seller].internet += 1;
+      const updatedTeam = [...team, { name, fte: Number(fteSel.value) || 1.0 }];
+      db.ref("dbmeir_data/team").set(updatedTeam);
+      nameInp.value = "";
+    }
 
-                    salesData[seller].value += newPrice;
-                    alert(`Nieuwe aansluiting opgeslagen voor ${seller}!`);
-                }
-            } else if (cat === "loose_value") {
-                const price = parseFloat(document.getElementById("productSelect").value) || 0;
-                salesData[seller].value += price;
-                alert(`Losse Value opgeslagen voor ${seller}!`);
-            } else if (cat === "hardware") {
-                const gsm = parseInt(document.getElementById("gsmCount").value, 10) || 0;
-                const acc = parseInt(document.getElementById("accCount").value, 10) || 0;
-                salesData[seller].gsm += gsm;
-                salesData[seller].acc += acc;
-                alert(`Hardware opgeslagen voor ${seller}!`);
-            }
+    function toggleMemberFte(idx) {
+      const updatedTeam = team.map((m, i) =>
+        i === idx ? { ...m, fte: m.fte < 1 ? 1.0 : 0.8 } : m
+      );
+      db.ref("dbmeir_data/team").set(updatedTeam);
+    }
 
-            syncToCloud();
-
-            document.getElementById("isMigration").checked = false;
-            toggleMigrationInput();
-            document.getElementById("gsmCount").value = 0;
-            document.getElementById("accCount").value = 0;
-        }
-
-        function updateDashboard() {
-            let totalInt = 0, totalMob = 0, totalVal = 0, totalGsm = 0, totalAcc = 0;
-
-            const tbody = document.getElementById("teamTableBody");
-            if (!tbody) return;
-            tbody.innerHTML = "";
-
-            team.forEach(m => {
-                if(!m || !m.name) return;
-                const data = salesData[m.name] || { internet: 0, mobile: 0, value: 0, gsm: 0, acc: 0 };
-                
-                const curInt = Number(data.internet) || 0;
-                const curMob = Number(data.mobile) || 0;
-                const curVal = Number(data.value) || 0;
-                const curGsm = Number(data.gsm) || 0;
-                const curAcc = Number(data.acc) || 0;
-
-                totalInt += curInt;
-                totalMob += curMob;
-                totalVal += curVal;
-                totalGsm += curGsm;
-                totalAcc += curAcc;
-
-                let tr = document.createElement("tr");
-                tr.innerHTML = `
-                    <td>${m.name} <span class="badge-regime">${m.regime}%</span></td>
-                    <td>${curInt}</td>
-                    <td>${curMob}</td>
-                    <td>€ ${curVal.toFixed(2)}</td>
-                    <td>${curGsm}</td>
-                    <td>${curAcc}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            const dailyTargetInt = SHOP_MONTHLY_TARGETS.internet / WORK_DAYS_IN_MONTH;
-            const dailyTargetMob = SHOP_MONTHLY_TARGETS.mobile / WORK_DAYS_IN_MONTH;
-            const dailyTargetVal = SHOP_MONTHLY_TARGETS.value / WORK_DAYS_IN_MONTH;
-            const dailyTargetGsm = SHOP_MONTHLY_TARGETS.gsm / WORK_DAYS_IN_MONTH;
-            const dailyTargetAcc = SHOP_MONTHLY_TARGETS.acc / WORK_DAYS_IN_MONTH;
-
-            document.getElementById("total-internet").innerText = totalInt;
-            document.getElementById("target-internet").innerText = Math.round(dailyTargetInt);
-            updateKpiColor("kpi-box-internet", totalInt, dailyTargetInt);
-
-            document.getElementById("total-mobile").innerText = totalMob;
-            document.getElementById("target-mobile").innerText = Math.round(dailyTargetMob);
-            updateKpiColor("kpi-box-mobile", totalMob, dailyTargetMob);
-
-            document.getElementById("total-value").innerText = `€ ${totalVal.toFixed(2)}`;
-            document.getElementById("target-value").innerText = `€ ${Math.round(dailyTargetVal)}`;
-            updateKpiColor("kpi-box-value", totalVal, dailyTargetVal);
-
-            document.getElementById("total-gsm").innerText = totalGsm;
-            document.getElementById("target-gsm").innerText = Math.round(dailyTargetGsm);
-            updateKpiColor("kpi-box-gsm", totalGsm, dailyTargetGsm);
-
-            document.getElementById("total-acc").innerText = totalAcc;
-            document.getElementById("target-acc").innerText = Math.round(dailyTargetAcc);
-            updateKpiColor("kpi-box-acc", totalAcc, dailyTargetAcc);
-        }
-
-        function updateKpiColor(boxId, current, target) {
-            const box = document.getElementById(boxId);
-            if (!box) return;
-            box.classList.remove("status-red", "status-yellow", "status-green");
-            const pct = target > 0 ? (current / target) : 1;
-            if (pct >= 1.0) box.classList.add("status-green");
-            else if (pct >= 0.5) box.classList.add("status-yellow");
-            else box.classList.add("status-red");
-        }
-
-        window.openManagerModal = function() {
-            document.getElementById("managerModal").classList.remove("hidden");
-            document.getElementById("pinSection").classList.remove("hidden");
-            document.getElementById("managerControls").classList.add("hidden");
-            document.getElementById("managerPinInput").value = "";
-        }
-
-        window.closeManagerModal = function() {
-            document.getElementById("managerModal").classList.add("hidden");
-        }
-
-        window.verifyPin = function() {
-            if (document.getElementById("managerPinInput").value === MANAGER_PIN) {
-                document.getElementById("pinSection").classList.add("hidden");
-                document.getElementById("managerControls").classList.remove("hidden");
-                renderTeamManagerList();
-            } else { alert("Onjuiste PIN!"); }
-        }
-
-        window.resetDailyStats = function() {
-            if (confirm("Weet je zeker dat je de dagstand wilt resetten naar 0?")) {
-                team.forEach(m => { if(m && m.name) salesData[m.name] = { internet: 0, mobile: 0, value: 0, gsm: 0, acc: 0 }; });
-                syncToCloud();
-                alert("Dagstand gereset naar 0!");
-            }
-        }
-
-        window.addTeamMember = function() {
-            const name = document.getElementById("newNameInput").value.trim();
-            const regime = Number(document.getElementById("newRegimeInput").value);
-            if (!name) return alert("Vul een naam in!");
-
-            team.push({ id: Date.now(), name, regime });
-            salesData[name] = { internet: 0, mobile: 0, value: 0, gsm: 0, acc: 0 };
-            syncToCloud();
-            document.getElementById("newNameInput").value = "";
-            renderTeamManagerList();
-        }
-
-        window.removeTeamMember = function(id) {
-            if (confirm("Teamlid verwijderen?")) {
-                team = team.filter(m => m && m.id !== id);
-                syncToCloud();
-                renderTeamManagerList();
-            }
-        }
-
-        function renderTeamManagerList() {
-            const container = document.getElementById("teamMemberList");
-            if (!container) return;
-            container.innerHTML = "";
-            team.forEach(m => {
-                if(!m || !m.name) return;
-                let div = document.createElement("div");
-                div.style.display = "flex";
-                div.style.justifyContent = "space-between";
-                div.style.alignItems = "center";
-                div.style.marginBottom = "6px";
-                div.style.background = "#0f172a";
-                div.style.padding = "8px";
-                div.style.borderRadius = "6px";
-                div.innerHTML = `
-                    <span>${m.name} (${m.regime}%)</span>
-                    <button class="btn btn-danger" type="button" style="padding:4px 8px; font-size:0.75rem;" onclick="removeTeamMember(${m.id})">Verwijderen</button>
-                `;
-                container.appendChild(div);
-            });
-        }
-
-        window.onload = function() {
-            initData();
-        };
-    </script>
+    function removeTeamMember(idx) {
+      const member = team[idx];
+      if (!member) return;
+      const updatedTeam = team.filter((_, i) => i !== idx);
+      db.ref("dbmeir_data/team").set(updatedTeam);
+    }
+  </script>
 </body>
 </html>
