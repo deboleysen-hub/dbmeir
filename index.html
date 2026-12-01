@@ -61,7 +61,7 @@
             <span>📊 Dagstand &amp; Maandkoers</span>
             <span id="leaderBanner" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 hidden"></span>
           </h2>
-          <p class="text-xs text-slate-400">Kroontje (👑) = koploper vandaag • Kaartkleur volgt het dagtarget (&lt;50% rood, 50–80% oranje, 80–100% geel, ≥100% groen)</p>
+          <p class="text-xs text-slate-400">Kroontje (👑) = koploper vandaag • Kaartkleur per dag op dagtarget (&lt;50% rood, 50–80% oranje, 80–100% geel, ≥100% groen)</p>
         </div>
         <div class="text-right text-xs text-slate-400">
           Open dagen: <span id="workdaysDisplay" class="font-bold text-white">26</span>
@@ -825,4 +825,413 @@
         if (cat === "hand" || cat === "acc") {
           const qty = Math.max(1, parseInt(document.getElementById("qtyInput").value || 1, 10));
           entry[cat] = qty;
-          entry.label = cat
+          entry.label = cat === "hand" ? `📲 HAND (${qty}x)` : `🎧 ACC (${qty}x)`;
+        } else {
+          const prodId = document.getElementById("productSelect").value;
+          const pool = [...INTERNET_PRODUCTS, ...MOBILE_PRODUCTS, ...VALUE_PRODUCTS];
+          const prod = pool.find(p => p.id === prodId);
+          if (!prod) return;
+
+          if (prod.kpi !== "val") {
+            entry[prod.kpi] = 1;
+          }
+          entry.val = prod.val;
+          entry.label = `${prod.name}`;
+        }
+      }
+
+      db.ref("dbmeir_data/sales").push(entry);
+    }
+
+    function deleteSale(id) {
+      db.ref(`dbmeir_data/sales/${id}`).remove();
+    }
+
+    // =========================================================================
+    // 7. KLEURSTATUS & RENDERING
+    // =========================================================================
+    function getStatusClasses(pct) {
+      if (pct >= 100) {
+        return {
+          bg: "bg-emerald-500/15 border-emerald-500/40",
+          text: "text-emerald-300",
+          bar: "bg-emerald-400"
+        };
+      } else if (pct >= 80) {
+        return {
+          bg: "bg-yellow-400/15 border-yellow-400/40",
+          text: "text-yellow-200",
+          bar: "bg-yellow-300"
+        };
+      } else if (pct >= 50) {
+        return {
+          bg: "bg-orange-500/15 border-orange-500/40",
+          text: "text-orange-300",
+          bar: "bg-orange-400"
+        };
+      } else {
+        return {
+          bg: "bg-rose-500/15 border-rose-500/40",
+          text: "text-rose-300",
+          bar: "bg-rose-500"
+        };
+      }
+    }
+
+    function formatSmartNum(num) {
+      const rounded = +num.toFixed(1);
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
+
+    function renderAll() {
+      const selDate = document.getElementById("selectedDate").value;
+      const monthPrefix = selDate.slice(0, 7);
+      const openDaysCount = Number(targets.workdays) || getOpenDaysInMonth(monthPrefix).length || 26;
+      document.getElementById("workdaysDisplay").textContent = openDaysCount;
+
+      const daySales = allSales.filter(s => s.date === selDate);
+      const monthSales = allSales.filter(s => (s.date || "").startsWith(monthPrefix));
+
+      const kpis = [
+        { key: "base_int", label: "Base Int", brand: "BASE", isCurrency: false },
+        { key: "tlnt_int", label: "★ TLNT Int", brand: "Telenet", isCurrency: false },
+        { key: "base_post", label: "Base Post", brand: "BASE", isCurrency: false },
+        { key: "tlnt_mob", label: "★ TLNT Mob", brand: "Telenet", isCurrency: false },
+        { key: "acc", label: "ACC", brand: "Hardware", isCurrency: false },
+        { key: "hand", label: "HAND", brand: "GSM", isCurrency: false },
+        { key: "val", label: "VAL", brand: "Value (€)", isCurrency: true }
+      ];
+
+      let bestKey = null;
+      let bestDayPct = 0;
+
+      const computed = kpis.map(k => {
+        const dayVal = daySales.reduce((acc, s) => acc + (Number(s[k.key]) || 0), 0);
+        const monthVal = monthSales.reduce((acc, s) => acc + (Number(s[k.key]) || 0), 0);
+        const monthTarget = Number(targets[k.key]) || 1;
+        const baseDayTarget = monthTarget / openDaysCount;
+
+        const monthTargetReached = monthVal >= monthTarget;
+        const carryOver = monthTargetReached
+          ? 0
+          : getCarryoverForDate(selDate, k.key, baseDayTarget, monthSales);
+        const effectiveDayTarget = monthTargetReached
+          ? baseDayTarget
+          : Math.max(0, baseDayTarget + carryOver);
+
+        const dayPct = effectiveDayTarget > 0
+          ? (dayVal / effectiveDayTarget) * 100
+          : (dayVal > 0 ? 100 : 0);
+        const monthPct = (monthVal / monthTarget) * 100;
+
+        if (dayVal > 0 && dayPct > bestDayPct) {
+          bestDayPct = dayPct;
+          bestKey = k.key;
+        }
+
+        return {
+          ...k,
+          dayVal,
+          monthVal,
+          monthTarget,
+          baseDayTarget,
+          carryOver,
+          effectiveDayTarget,
+          monthTargetReached,
+          dayPct,
+          monthPct
+        };
+      });
+
+      const leaderBanner = document.getElementById("leaderBanner");
+      if (bestKey) {
+        const winner = computed.find(c => c.key === bestKey);
+        leaderBanner.textContent = `👑 Dagleider: ${winner.label} (${Math.round(winner.dayPct)}% van dagtarget)`;
+        leaderBanner.classList.remove("hidden");
+      } else {
+        leaderBanner.classList.add("hidden");
+      }
+
+      const kpiGrid = document.getElementById("kpiGrid");
+      kpiGrid.innerHTML = "";
+
+      computed.forEach(c => {
+        const isLeader = c.key === bestKey;
+        // Kleur per dag op het dagtarget (niet op maandtarget)
+        const st = getStatusClasses(c.dayPct);
+        const dayDisplay = c.isCurrency ? `€ ${c.dayVal.toFixed(0)}` : c.dayVal;
+        const dayTargetDisplay = c.isCurrency
+          ? `€ ${Math.round(c.effectiveDayTarget)}`
+          : formatSmartNum(c.effectiveDayTarget);
+
+        let statusBadgeHtml = "";
+        if (c.monthTargetReached) {
+          statusBadgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-500/40">🏆 Maand binnen</span>`;
+        } else if (c.carryOver > 0.05) {
+          const txt = c.isCurrency ? `+€${Math.round(c.carryOver)} tekort` : `+${formatSmartNum(c.carryOver)} tekort`;
+          statusBadgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-500/40">${txt}</span>`;
+        } else if (c.carryOver < -0.05) {
+          const absVal = Math.abs(c.carryOver);
+          const txt = c.isCurrency ? `-€${Math.round(absVal)} voor` : `-${formatSmartNum(absVal)} voor`;
+          statusBadgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-500/40">${txt}</span>`;
+        }
+
+        const monthDisplay = c.isCurrency ? `€ ${c.monthVal.toFixed(0)}` : c.monthVal;
+        const monthTargetDisplay = c.isCurrency ? `€ ${c.monthTarget}` : c.monthTarget;
+
+        const card = document.createElement("div");
+        card.className = `relative rounded-2xl border p-3.5 transition ${st.bg} ${isLeader ? "leader-card" : ""}`;
+        card.innerHTML = `
+          ${isLeader ? `
+            <div title="Koploper van vandaag!" class="crown-badge absolute -top-3.5 -right-2 bg-amber-400 text-slate-950 text-xs font-black px-2 py-0.5 rounded-full flex items-center gap-1 shadow-md">
+              <span>👑</span><span>#1</span>
+            </div>
+          ` : ""}
+          <div class="flex items-center justify-between text-[11px] font-semibold opacity-80 mb-1">
+            <span>${c.brand}</span>
+            <span class="${st.text}">${Math.round(c.dayPct)}% dag</span>
+          </div>
+          <div class="text-xs font-bold text-white mb-2 flex items-center justify-between gap-1 flex-wrap">
+            <span>${c.label}</span>
+            ${statusBadgeHtml}
+          </div>
+          <div class="flex items-baseline justify-between">
+            <div>
+              <span class="text-xl font-black text-white">${dayDisplay}</span>
+              <span class="text-[11px] text-slate-300">/ ${dayTargetDisplay} dag</span>
+            </div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
+            <span>Maand: <strong class="text-white">${monthDisplay}</strong> / ${monthTargetDisplay}</span>
+            <span>${Math.round(c.monthPct)}%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-950/50 rounded-full overflow-hidden mt-1.5">
+            <div class="h-full transition-all duration-300 ${st.bar}" style="width: ${Math.min(100, Math.round(c.dayPct))}%"></div>
+          </div>
+        `;
+        kpiGrid.appendChild(card);
+      });
+
+      renderTeamTable(monthSales);
+      renderDayLog(daySales);
+    }
+
+    function renderTeamTable(monthSales) {
+      const tbody = document.getElementById("teamTableBody");
+      tbody.innerHTML = "";
+
+      const totalFte = team.reduce((sum, m) => sum + (Number(m.fte) || 1), 0) || 1;
+
+      team.forEach(member => {
+        const mSales = monthSales.filter(s => s.seller === member.name);
+        const share = (Number(member.fte) || 1) / totalFte;
+
+        const sums = {
+          base_int: mSales.reduce((a, s) => a + (Number(s.base_int) || 0), 0),
+          tlnt_int: mSales.reduce((a, s) => a + (Number(s.tlnt_int) || 0), 0),
+          base_post: mSales.reduce((a, s) => a + (Number(s.base_post) || 0), 0),
+          tlnt_mob: mSales.reduce((a, s) => a + (Number(s.tlnt_mob) || 0), 0),
+          acc: mSales.reduce((a, s) => a + (Number(s.acc) || 0), 0),
+          hand: mSales.reduce((a, s) => a + (Number(s.hand) || 0), 0),
+          val: mSales.reduce((a, s) => a + (Number(s.val) || 0), 0)
+        };
+
+        const cell = (val, targetKey, isEuro = false) => {
+          const indTarget = Math.max(0.1, (Number(targets[targetKey]) || 1) * share);
+          const pct = (val / indTarget) * 100;
+          const st = getStatusClasses(pct);
+          const formatted = isEuro ? `€ ${val.toFixed(2).replace(".", ",")}` : val;
+          return `<span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold border ${st.bg} ${st.text}">${formatted}</span>`;
+        };
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-800/40 transition";
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 font-semibold text-white">
+            ${member.name}
+            ${member.fte < 1 ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">80%</span>' : ''}
+          </td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.base_int, "base_int")}</td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.tlnt_int, "tlnt_int")}</td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.base_post, "base_post")}</td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.tlnt_mob, "tlnt_mob")}</td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.acc, "acc")}</td>
+          <td class="py-2.5 px-3 text-center">${cell(sums.hand, "hand")}</td>
+          <td class="py-2.5 px-4 text-right">${cell(sums.val, "val", true)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDayLog(daySales) {
+      const list = document.getElementById("salesLogList");
+      document.getElementById("dayLogCount").textContent = `${daySales.length} registraties`;
+      list.innerHTML = "";
+
+      if (daySales.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">Nog geen verkopen geregistreerd op deze datum.</p>`;
+        return;
+      }
+
+      daySales.slice().reverse().forEach(item => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between bg-slate-800/60 border border-slate-800 rounded-xl px-3 py-2 text-xs";
+        row.innerHTML = `
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold text-amber-300">${item.seller}</span>
+            <span class="text-slate-300">${item.label}</span>
+            ${item.val > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">+€ ${Number(item.val).toFixed(2).replace(".", ",")}</span>` : ""}
+          </div>
+          <button onclick="deleteSale('${item.id}')" class="text-slate-500 hover:text-rose-400 px-2 py-1 transition" title="Verwijderen">🗑️</button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    // =========================================================================
+    // 8. MANAGER ADMIN MODAL
+    // =========================================================================
+    function openPinModal() {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").classList.add("hidden");
+      document.getElementById("pinStep").classList.remove("hidden");
+      document.getElementById("adminContentStep").classList.add("hidden");
+      const modal = document.getElementById("adminModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeAdminModal() {
+      const modal = document.getElementById("adminModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function verifyPin() {
+      const pin = document.getElementById("pinInput").value;
+      if (pin === MANAGER_PIN) {
+        document.getElementById("pinStep").classList.add("hidden");
+        document.getElementById("adminContentStep").classList.remove("hidden");
+        switchAdminTab("targets");
+
+        const selMonth = document.getElementById("selectedDate").value.slice(0, 7) || targets.month;
+        document.getElementById("targetMonthInput").value = selMonth;
+        document.getElementById("t_workdays").value = targets.workdays;
+        document.getElementById("t_base_int").value = targets.base_int;
+        document.getElementById("t_tlnt_int").value = targets.tlnt_int;
+        document.getElementById("t_base_post").value = targets.base_post;
+        document.getElementById("t_tlnt_mob").value = targets.tlnt_mob;
+        document.getElementById("t_acc").value = targets.acc;
+        document.getElementById("t_hand").value = targets.hand;
+        document.getElementById("t_val").value = targets.val;
+
+        refreshDailyTargetPreview();
+        renderAdminTeamList();
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    }
+
+    function switchAdminTab(tab) {
+      const isTargets = tab === "targets";
+      document.getElementById("targetsTab").classList.toggle("hidden", !isTargets);
+      document.getElementById("teamTab").classList.toggle("hidden", isTargets);
+
+      document.getElementById("tabTargetsBtn").className = isTargets
+        ? "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950"
+        : "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700";
+
+      document.getElementById("tabTeamBtn").className = !isTargets
+        ? "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950"
+        : "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700";
+    }
+
+    function suggestMonthWorkdays(forceOverwrite = false) {
+      const ym = document.getElementById("targetMonthInput").value;
+      if (!ym) return;
+      const openDays = getOpenDaysInMonth(ym).length;
+      const wdInput = document.getElementById("t_workdays");
+      if (forceOverwrite || !wdInput.value) {
+        wdInput.value = openDays;
+      }
+      refreshDailyTargetPreview();
+    }
+
+    function refreshDailyTargetPreview() {
+      const wd = Math.max(1, Number(document.getElementById("t_workdays").value) || 26);
+      const keys = ["base_int", "tlnt_int", "base_post", "tlnt_mob", "acc", "hand"];
+      keys.forEach(k => {
+        const mVal = Number(document.getElementById(`t_${k}`).value) || 0;
+        document.getElementById(`d_${k}`).textContent = (mVal / wd).toFixed(1);
+      });
+      const valMonth = Number(document.getElementById("t_val").value) || 0;
+      document.getElementById("d_val").textContent = `€ ${(valMonth / wd).toFixed(0)}`;
+    }
+
+    function saveTargets() {
+      const updated = {
+        month: document.getElementById("targetMonthInput").value || targets.month,
+        workdays: Math.max(1, Number(document.getElementById("t_workdays").value) || 26),
+        base_int: Number(document.getElementById("t_base_int").value) || 0,
+        tlnt_int: Number(document.getElementById("t_tlnt_int").value) || 0,
+        base_post: Number(document.getElementById("t_base_post").value) || 0,
+        tlnt_mob: Number(document.getElementById("t_tlnt_mob").value) || 0,
+        acc: Number(document.getElementById("t_acc").value) || 0,
+        hand: Number(document.getElementById("t_hand").value) || 0,
+        val: Number(document.getElementById("t_val").value) || 0
+      };
+      db.ref("dbmeir_data/targets").set(updated);
+      closeAdminModal();
+    }
+
+    function renderAdminTeamList() {
+      const container = document.getElementById("adminTeamList");
+      if (!container) return;
+      container.innerHTML = "";
+
+      team.forEach((m, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between px-3.5 py-2.5 text-xs bg-slate-900/60";
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-white">${m.name}</span>
+            <button onclick="toggleMemberFte(${idx})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold transition">
+              ${m.fte < 1 ? "80%" : "100%"}
+            </button>
+          </div>
+          <button onclick="removeTeamMember(${idx})" class="text-rose-400 hover:text-rose-300 font-semibold px-2 py-1 rounded hover:bg-rose-500/10 transition">
+            Verwijderen
+          </button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addTeamMember() {
+      const nameInp = document.getElementById("newMemberName");
+      const fteSel = document.getElementById("newMemberFte");
+      const name = (nameInp.value || "").trim();
+      if (!name) return;
+      if (team.some(m => m.name.toLowerCase() === name.toLowerCase())) return;
+
+      const updatedTeam = [...team, { name, fte: Number(fteSel.value) || 1.0 }];
+      db.ref("dbmeir_data/team").set(updatedTeam);
+      nameInp.value = "";
+    }
+
+    function toggleMemberFte(idx) {
+      const updatedTeam = team.map((m, i) =>
+        i === idx ? { ...m, fte: m.fte < 1 ? 1.0 : 0.8 } : m
+      );
+      db.ref("dbmeir_data/team").set(updatedTeam);
+    }
+
+    function removeTeamMember(idx) {
+      const member = team[idx];
+      if (!member) return;
+      const updatedTeam = team.filter((_, i) => i !== idx);
+      db.ref("dbmeir_data/team").set(updatedTeam);
+    }
+  </script>
+</body>
+</html>
