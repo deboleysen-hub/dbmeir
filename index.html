@@ -11,7 +11,7 @@
   <style>
     @keyframes crownFloat {
       0%, 100% { transform: translateY(0px) rotate(-6deg); }
-      50% { transform: translateY(-4px) rotate(4deg); }
+      50% { transform: translateY(-3px) rotate(4deg); }
     }
     .crown-badge {
       animation: crownFloat 2.4s ease-in-out infinite;
@@ -27,77 +27,90 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
 
   <!-- TOP HEADER -->
-  <header class="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+  <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-black text-slate-950 text-lg shadow-lg">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-teal-400 flex items-center justify-center font-black text-slate-950 text-lg shadow-lg">
           DB
         </div>
         <div>
-          <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
             DB Meir Sales Tracker
-            <span id="syncStatus" class="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Live</span>
+            <span id="syncStatus" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">Live</span>
           </h1>
           <p class="text-xs text-slate-400">Dual-Brand Telenet &amp; BASE • Antwerpen Meir (Ma–Za)</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <input type="date" id="selectedDate" class="bg-slate-800 border border-slate-700 text-white text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-400" />
-        <button onclick="openPinModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button" onclick="setQuickDate(-1)" id="btnYesterday" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">
+          Gisteren
+        </button>
+        <button type="button" onclick="setQuickDate(0)" id="btnToday" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">
+          Vandaag
+        </button>
+        <input type="date" id="selectedDate" class="bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-amber-400" />
+        <button onclick="openPinModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
           <span>⚙️</span> Targets &amp; Team
         </button>
       </div>
     </div>
+
+    <!-- MELDING BIJ OUDE / ANDERE DATUM -->
+    <div id="pastDateBanner" class="hidden bg-amber-500/15 border-t border-amber-500/30">
+      <div class="max-w-5xl mx-auto px-4 py-1.5 flex items-center justify-between gap-2 text-xs text-amber-200">
+        <span>📅 Je bekijkt en bewerkt nu <strong id="pastDateLabel"></strong> (ochtendcheck / eerdere datum).</span>
+        <button type="button" onclick="setQuickDate(0)" class="underline font-bold text-amber-300 hover:text-white">Terug naar vandaag</button>
+      </div>
+    </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+  <main class="max-w-5xl mx-auto px-4 py-5 space-y-5">
 
-    <!-- SECTIE 1: DAGSTAND & MAANDVOORTGANG (MET KROONTJE OP DAGLEIDER) -->
-    <section>
+    <!-- SECTIE 1: TEAM TOTAAL VANDAAG & MAANDKOERS (COMPACT) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
-          <h2 class="text-base font-bold text-white flex items-center gap-2 flex-wrap">
-            <span>📊 Dagstand &amp; Maandkoers</span>
-            <span id="leaderBanner" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 hidden"></span>
+          <h2 class="text-sm sm:text-base font-bold text-white uppercase tracking-wide flex items-center gap-2 flex-wrap">
+            <span>📊 Team Totaal &amp; Maandkoers</span>
+            <span id="leaderBanner" class="normal-case tracking-normal text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 hidden"></span>
           </h2>
-          <p class="text-xs text-slate-400">Kroontje (👑) = koploper vandaag • Kaartkleur per dag op dagtarget (&lt;50% rood, 50–80% oranje, 80–100% geel, ≥100% groen)</p>
+          <p class="text-[11px] text-slate-400">Kroontje (👑) = koploper vandaag • &lt;50% rood, 50–80% oranje, 80–100% geel, ≥100% groen</p>
         </div>
         <div class="text-right text-xs text-slate-400">
           Open dagen: <span id="workdaysDisplay" class="font-bold text-white">26</span>
         </div>
       </div>
 
-      <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <!-- Compacte 2x4 grid voor de 7 KPI's + samenvatting -->
+      <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
         <!-- Wordt dynamisch gevuld door JS -->
       </div>
     </section>
 
     <!-- SECTIE 2: VERKOOP REGISTREREN -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h2 class="text-base font-bold text-white">➕ Verkoop / Migratie Ingeven</h2>
-        <div class="flex items-center gap-2">
-          <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-800 hover:bg-slate-750 border border-slate-700 px-3 py-1.5 rounded-xl select-none transition">
-            <input type="checkbox" id="isMigration" onchange="toggleMigrationMode()" class="w-4 h-4 accent-amber-400 rounded" />
-            <span class="text-sm font-semibold text-amber-300">🔄 Migratie / Upgrade</span>
-          </label>
-        </div>
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm sm:text-base font-bold text-white">➕ Verkoop / Migratie Ingeven</h2>
+        <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-800 hover:bg-slate-750 border border-slate-700 px-3 py-1.5 rounded-xl select-none transition">
+          <input type="checkbox" id="isMigration" onchange="toggleMigrationMode()" class="w-4 h-4 accent-amber-400 rounded" />
+          <span class="text-xs sm:text-sm font-semibold text-amber-300">🔄 Migratie / Upgrade</span>
+        </label>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
         <!-- Verkoper -->
         <div class="md:col-span-3">
           <label class="block text-xs font-semibold text-slate-400 mb-1">Collega</label>
-          <select id="sellerSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></select>
+          <select id="sellerSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"></select>
         </div>
 
         <!-- Categorie -->
         <div id="normalCategoryBox" class="md:col-span-3">
           <label class="block text-xs font-semibold text-slate-400 mb-1">Categorie</label>
-          <select id="categorySelect" onchange="populateProducts()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
-            <option value="internet">🌐 Internet (Base / TLNT)</option>
-            <option value="mobile">📱 Mobiel / Postpaid (TLNT / Base)</option>
+          <select id="categorySelect" onchange="populateProducts()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+            <option value="internet">🌐 Internet (BASE / TLNT)</option>
+            <option value="mobile">📱 Mobiel / Postpaid (TLNT / BASE)</option>
             <option value="value">💎 Losse Value (Insurance / TV / Stream)</option>
             <option value="hand">📲 HAND (GSM Toestel)</option>
             <option value="acc">🎧 ACC (Accessoire)</option>
@@ -107,25 +120,25 @@
         <!-- Product keuze -->
         <div id="normalProductBox" class="md:col-span-4">
           <label id="productLabel" class="block text-xs font-semibold text-slate-400 mb-1">Product / Formule</label>
-          <select id="productSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></select>
-          <input type="number" id="qtyInput" value="1" min="1" max="50" class="hidden w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="Aantal stuks" />
+          <select id="productSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"></select>
+          <input type="number" id="qtyInput" value="1" min="1" max="50" class="hidden w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="Aantal stuks" />
         </div>
 
         <!-- Migratie velden -->
-        <div id="migrationBox" class="md:col-span-7 hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div id="migrationBox" class="md:col-span-7 hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block text-xs font-semibold text-rose-300 mb-1">Oud product (huidig)</label>
-            <select id="oldProductSelect" onchange="updateMigrationPreview()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></select>
+            <select id="oldProductSelect" onchange="updateMigrationPreview()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"></select>
           </div>
           <div>
             <label class="block text-xs font-semibold text-emerald-300 mb-1">Nieuw product (upgrade)</label>
-            <select id="newProductSelect" onchange="updateMigrationPreview()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"></select>
+            <select id="newProductSelect" onchange="updateMigrationPreview()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"></select>
           </div>
         </div>
 
         <!-- Opslaan knop -->
         <div class="md:col-span-2">
-          <button onclick="addSale()" class="w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-bold text-sm py-2.5 px-4 rounded-xl shadow-lg transition active:scale-95">
+          <button onclick="addSale()" class="w-full bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-bold text-sm py-2 px-4 rounded-xl shadow-lg transition active:scale-95">
             Toevoegen
           </button>
         </div>
@@ -138,14 +151,14 @@
       </div>
     </section>
 
-    <!-- SECTIE 3: PRESTATIES PER COLLEGA (DAGSTAND, START ELKE DAG OP 0) -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-      <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+    <!-- SECTIE 3: PRESTATIES PER COLLEGA (COMPACTE KAARTEN IN VASTE VOLGORDE) -->
+    <section class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
         <div>
-          <h2 class="text-base font-bold text-white">👥 Prestaties per Collega (Dagstand)</h2>
-          <p class="text-xs text-slate-400">Start elke dag op 0 • Inclusief 80% targetweging voor parttime collega's • Gesplitst per merk</p>
+          <h2 class="text-sm sm:text-base font-bold text-white">👥 Prestaties per Collega (Dagstand)</h2>
+          <p class="text-[11px] text-slate-400">Vaste teamvolgorde • Start elke dag op 0 • <span class="text-amber-300 font-semibold">★ TLNT</span> vs. <span class="text-teal-300 font-semibold">BASE</span></p>
         </div>
-        <div class="flex items-center gap-2 text-[11px]">
+        <div class="flex items-center gap-1.5 text-[10px] font-semibold">
           <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">&lt;50%</span>
           <span class="px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 border border-orange-500/30">50–80%</span>
           <span class="px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-200 border border-yellow-400/30">80–100%</span>
@@ -153,35 +166,29 @@
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-sm">
-          <thead>
-            <tr class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
-              <th class="py-3 px-4 font-semibold">Collega</th>
-              <th class="py-3 px-3 text-center font-semibold text-sky-300">Base Int</th>
-              <th class="py-3 px-3 text-center font-semibold text-amber-300">★ TLNT Int</th>
-              <th class="py-3 px-3 text-center font-semibold text-sky-300">Base Post</th>
-              <th class="py-3 px-3 text-center font-semibold text-amber-300">★ TLNT Mob</th>
-              <th class="py-3 px-3 text-center font-semibold">ACC</th>
-              <th class="py-3 px-3 text-center font-semibold">HAND</th>
-              <th class="py-3 px-4 text-right font-semibold text-emerald-300">VAL (€)</th>
-            </tr>
-          </thead>
-          <tbody id="teamTableBody" class="divide-y divide-slate-800/80"></tbody>
-        </table>
+      <div id="teamCardsContainer" class="space-y-2">
+        <!-- Wordt dynamisch gevuld door JS in compacte rijen zoals voorbeeld -->
       </div>
     </section>
 
     <!-- SECTIE 4: LOGBOEK VAN GESELECTEERDE DAG -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold text-white">🕒 Registraties van geselecteerde dag</h2>
-        <span id="dayLogCount" class="text-xs text-slate-400">0 items</span>
+        <h2 class="text-sm sm:text-base font-bold text-white">🕒 Registraties van geselecteerde dag</h2>
+        <span id="dayLogCount" class="text-xs text-slate-400">0 registraties</span>
       </div>
-      <div id="salesLogList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+      <div id="salesLogList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
     </section>
 
   </main>
+
+  <!-- TOAST BEVESTIGING BIJ OPSLAAN -->
+  <div id="saveToast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 border border-emerald-300">
+      <span class="text-base">✅</span>
+      <span id="saveToastText">Opgeslagen!</span>
+    </div>
+  </div>
 
   <!-- PIN, TARGETS, MAANDTELLING & TEAM MODAL -->
   <div id="adminModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
@@ -234,18 +241,18 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
               <div class="flex-1">
-                <label class="block text-slate-400 mb-1">Base Int (Maandtarget)</label>
+                <label class="block text-teal-300 mb-1">BASE Int (Maandtarget)</label>
                 <input type="number" id="t_base_int" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
               </div>
               <div class="text-right min-w-[82px]">
-                <span class="block text-[10px] text-amber-300">Basis dagtarget</span>
+                <span class="block text-[10px] text-teal-300">Basis dagtarget</span>
                 <span id="d_base_int" class="text-sm font-black text-white">0.0</span>
               </div>
             </div>
 
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
               <div class="flex-1">
-                <label class="block text-slate-400 mb-1">TLNT Int (Maandtarget)</label>
+                <label class="block text-amber-300 mb-1">★ TLNT Int (Maandtarget)</label>
                 <input type="number" id="t_tlnt_int" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
               </div>
               <div class="text-right min-w-[82px]">
@@ -256,18 +263,18 @@
 
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
               <div class="flex-1">
-                <label class="block text-slate-400 mb-1">Base Post (Maandtarget)</label>
+                <label class="block text-teal-300 mb-1">BASE Post (Maandtarget)</label>
                 <input type="number" id="t_base_post" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
               </div>
               <div class="text-right min-w-[82px]">
-                <span class="block text-[10px] text-amber-300">Basis dagtarget</span>
+                <span class="block text-[10px] text-teal-300">Basis dagtarget</span>
                 <span id="d_base_post" class="text-sm font-black text-white">0.0</span>
               </div>
             </div>
 
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
               <div class="flex-1">
-                <label class="block text-slate-400 mb-1">TLNT Mob (Maandtarget)</label>
+                <label class="block text-amber-300 mb-1">★ TLNT Mob (Maandtarget)</label>
                 <input type="number" id="t_tlnt_mob" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
               </div>
               <div class="text-right min-w-[82px]">
@@ -278,29 +285,29 @@
 
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
               <div class="flex-1">
-                <label class="block text-slate-400 mb-1">ACC (Maandtarget)</label>
+                <label class="block text-slate-300 mb-1">ACC (Maandtarget)</label>
                 <input type="number" id="t_acc" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
               </div>
               <div class="text-right min-w-[82px]">
-                <span class="block text-[10px] text-amber-300">Basis dagtarget</span>
+                <span class="block text-[10px] text-slate-300">Basis dagtarget</span>
                 <span id="d_acc" class="text-sm font-black text-white">0.0</span>
               </div>
             </div>
 
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
               <div class="flex-1">
-                <label class="block text-slate-400 mb-1">HAND / GSM (Maandtarget)</label>
+                <label class="block text-slate-300 mb-1">HAND / GSM (Maandtarget)</label>
                 <input type="number" id="t_hand" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
               </div>
               <div class="text-right min-w-[82px]">
-                <span class="block text-[10px] text-amber-300">Basis dagtarget</span>
+                <span class="block text-[10px] text-slate-300">Basis dagtarget</span>
                 <span id="d_hand" class="text-sm font-black text-white">0.0</span>
               </div>
             </div>
 
             <div class="sm:col-span-2 bg-slate-800/60 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
               <div class="flex-1">
-                <label class="block text-slate-400 mb-1">VAL Totaal € (Maandtarget)</label>
+                <label class="block text-emerald-300 mb-1">VAL Totaal € (Maandtarget)</label>
                 <input type="number" id="t_val" oninput="refreshDailyTargetPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
               </div>
               <div class="text-right min-w-[110px]">
@@ -315,12 +322,12 @@
           </button>
         </div>
 
-        <!-- TAB 2: MANUELE MAANDTELLING AANPASSEN -->
+        <!-- TAB 2: MANUELE MAANDTELLING AANPASSEN (MET LIVE VERSCHIL) -->
         <div id="countTab" class="hidden space-y-4">
           <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p class="text-xs font-bold text-white">Werkelijke maandtelling corrigeren (<span id="adjMonthLabel" class="text-amber-300"></span>)</p>
-              <p class="text-[11px] text-slate-400">Vul hier het juiste maandtotaal in als een collega iets niet of verkeerd heeft ingevuld. Het maandtarget blijft ongewijzigd.</p>
+              <p class="text-[11px] text-slate-400">Vul hier het juiste maandtotaal in als een collega iets vergeten is in te geven. Je ziet meteen het verschil.</p>
             </div>
             <button type="button" onclick="resetMonthAdjustments()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
               ↩️ Reset correcties
@@ -330,34 +337,34 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5">
               <div class="flex items-center justify-between mb-1">
-                <label class="text-slate-300 font-semibold">Base Int (Maandtotaal)</label>
+                <label class="text-teal-300 font-semibold">BASE Int (Maandtotaal)</label>
                 <span id="adj_hint_base_int" class="text-[10px] text-slate-400">Geregistreerd: 0</span>
               </div>
-              <input type="number" step="1" id="m_base_int" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              <input type="number" step="1" id="m_base_int" oninput="updateMonthDiffPreview('base_int')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
             </div>
 
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5">
               <div class="flex items-center justify-between mb-1">
-                <label class="text-slate-300 font-semibold">★ TLNT Int (Maandtotaal)</label>
+                <label class="text-amber-300 font-semibold">★ TLNT Int (Maandtotaal)</label>
                 <span id="adj_hint_tlnt_int" class="text-[10px] text-slate-400">Geregistreerd: 0</span>
               </div>
-              <input type="number" step="1" id="m_tlnt_int" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              <input type="number" step="1" id="m_tlnt_int" oninput="updateMonthDiffPreview('tlnt_int')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
             </div>
 
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5">
               <div class="flex items-center justify-between mb-1">
-                <label class="text-slate-300 font-semibold">Base Post (Maandtotaal)</label>
+                <label class="text-teal-300 font-semibold">BASE Post (Maandtotaal)</label>
                 <span id="adj_hint_base_post" class="text-[10px] text-slate-400">Geregistreerd: 0</span>
               </div>
-              <input type="number" step="1" id="m_base_post" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              <input type="number" step="1" id="m_base_post" oninput="updateMonthDiffPreview('base_post')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
             </div>
 
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5">
               <div class="flex items-center justify-between mb-1">
-                <label class="text-slate-300 font-semibold">★ TLNT Mob (Maandtotaal)</label>
+                <label class="text-amber-300 font-semibold">★ TLNT Mob (Maandtotaal)</label>
                 <span id="adj_hint_tlnt_mob" class="text-[10px] text-slate-400">Geregistreerd: 0</span>
               </div>
-              <input type="number" step="1" id="m_tlnt_mob" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              <input type="number" step="1" id="m_tlnt_mob" oninput="updateMonthDiffPreview('tlnt_mob')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
             </div>
 
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5">
@@ -365,7 +372,7 @@
                 <label class="text-slate-300 font-semibold">ACC (Maandtotaal)</label>
                 <span id="adj_hint_acc" class="text-[10px] text-slate-400">Geregistreerd: 0</span>
               </div>
-              <input type="number" step="1" id="m_acc" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              <input type="number" step="1" id="m_acc" oninput="updateMonthDiffPreview('acc')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
             </div>
 
             <div class="bg-slate-800/60 border border-slate-800 rounded-xl p-2.5">
@@ -373,7 +380,7 @@
                 <label class="text-slate-300 font-semibold">HAND / GSM (Maandtotaal)</label>
                 <span id="adj_hint_hand" class="text-[10px] text-slate-400">Geregistreerd: 0</span>
               </div>
-              <input type="number" step="1" id="m_hand" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              <input type="number" step="1" id="m_hand" oninput="updateMonthDiffPreview('hand')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
             </div>
 
             <div class="sm:col-span-2 bg-slate-800/60 border border-slate-800 rounded-xl p-2.5">
@@ -381,7 +388,7 @@
                 <label class="text-emerald-300 font-semibold">VAL Totaal € (Maandtotaal)</label>
                 <span id="adj_hint_val" class="text-[10px] text-slate-400">Geregistreerd: € 0,00</span>
               </div>
-              <input type="number" step="0.01" id="m_val" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              <input type="number" step="0.01" id="m_val" oninput="updateMonthDiffPreview('val')" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
             </div>
           </div>
 
@@ -390,10 +397,14 @@
           </button>
         </div>
 
-        <!-- TAB 3: COLLEGA'S TOEVOEGEN & VERWIJDEREN -->
+        <!-- TAB 3: COLLEGA'S TOEVOEGEN, AVATAR (MAN/VROUW) & VERWIJDEREN -->
         <div id="teamTab" class="hidden space-y-4">
           <div class="flex flex-col sm:flex-row gap-2">
             <input type="text" id="newMemberName" placeholder="Naam collega (bijv. Nora)" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400" />
+            <select id="newMemberGender" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+              <option value="f">👩 Vrouw</option>
+              <option value="m">👨 Man</option>
+            </select>
             <select id="newMemberFte" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
               <option value="1">100% (Voltijds)</option>
               <option value="0.8">80% (4/5)</option>
@@ -422,21 +433,21 @@
     const db = firebase.database();
 
     // =========================================================================
-    // 2. STANDAARD TEAM, TARGETS & MAANDCORRECTIES
+    // 2. STANDAARD TEAM (MET MAN/VROUW POPPETJE), TARGETS & MAANDCORRECTIES
     // =========================================================================
     const DEFAULT_TEAM = [
-      { name: "Tom", fte: 1.0 },
-      { name: "Mohit", fte: 1.0 },
-      { name: "Gwendoline", fte: 1.0 },
-      { name: "Cosmin", fte: 1.0 },
-      { name: "Saskia", fte: 1.0 },
-      { name: "Louise", fte: 1.0 },
-      { name: "Amel", fte: 0.8 },
-      { name: "Dominique", fte: 1.0 },
-      { name: "Redje", fte: 1.0 },
-      { name: "Najib", fte: 0.8 },
-      { name: "Robbe", fte: 1.0 },
-      { name: "Erkhem", fte: 1.0 }
+      { name: "Tom", fte: 1.0, gender: "m" },
+      { name: "Mohit", fte: 1.0, gender: "m" },
+      { name: "Gwendoline", fte: 1.0, gender: "f" },
+      { name: "Cosmin", fte: 1.0, gender: "m" },
+      { name: "Saskia", fte: 1.0, gender: "f" },
+      { name: "Louise", fte: 1.0, gender: "f" },
+      { name: "Amel", fte: 0.8, gender: "f" },
+      { name: "Dominique", fte: 1.0, gender: "f" },
+      { name: "Redje", fte: 1.0, gender: "m" },
+      { name: "Najib", fte: 0.8, gender: "m" },
+      { name: "Robbe", fte: 1.0, gender: "m" },
+      { name: "Erkhem", fte: 1.0, gender: "m" }
     ];
 
     const MANAGER_PIN = "1234";
@@ -454,7 +465,8 @@
       month: "2026-12"
     };
 
-    let monthAdjustmentsByMonth = {}; // { "2026-12": { base_int: 0, ... } }
+    let monthAdjustmentsByMonth = {};
+    let loggedByKeyCache = { base_int: 0, tlnt_int: 0, base_post: 0, tlnt_mob: 0, acc: 0, hand: 0, val: 0 };
 
     function emptyAdj() {
       return { base_int: 0, tlnt_int: 0, base_post: 0, tlnt_mob: 0, acc: 0, hand: 0, val: 0 };
@@ -464,8 +476,51 @@
       return { ...emptyAdj(), ...(monthAdjustmentsByMonth[monthPrefix] || {}) };
     }
 
+    function guessGender(name) {
+      const n = (name || "").toLowerCase().trim();
+      const femaleNames = ["gwendoline", "saskia", "louise", "amel", "dominique", "nora", "rianne", "maithe", "maura", "kleo", "deborah", "angelique"];
+      return femaleNames.includes(n) ? "f" : "m";
+    }
+
+    function getAvatarSvg(gender) {
+      if (gender === "f") {
+        return `
+          <svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+            <path d="M10 15c0-5 3.6-8.5 8-8.5s8 3.5 8 8.5v7.5c0 1.2-.8 2-2 2h-1.5v-4.5c0-2-2-3.5-4.5-3.5s-4.5 1.5-4.5 3.5v4.5H12c-1.2 0-2-.8-2-2V15z" fill="#f59e0b"/>
+            <circle cx="18" cy="14.5" r="4.6" fill="#fde68a"/>
+            <path d="M11 29.5c0-3.6 3.1-6 7-6s7 2.4 7 6" fill="#2dd4bf"/>
+          </svg>
+        `;
+      }
+      return `
+        <svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <path d="M13 12.5c0-3.2 2.2-5.5 5-5.5s5 2.3 5 5.5v1.2H13v-1.2z" fill="#334155"/>
+          <circle cx="18" cy="14.5" r="4.8" fill="#fde68a"/>
+          <path d="M10.5 29.5c0-3.8 3.3-6.2 7.5-6.2s7.5 2.4 7.5 6.2" fill="#fbbf24"/>
+        </svg>
+      `;
+    }
+
     // =========================================================================
-    // 3. PRODUCTLIJSTEN
+    // 3. TOAST BEVESTIGING BIJ OPSLAAN
+    // =========================================================================
+    let toastTimer = null;
+    function showSaveToast(message = "Opgeslagen!") {
+      const toast = document.getElementById("saveToast");
+      const textEl = document.getElementById("saveToastText");
+      textEl.textContent = message;
+      toast.classList.remove("opacity-0", "translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 4. PRODUCTLIJSTEN
     // =========================================================================
     const INTERNET_PRODUCTS = [
       { id: "b_int_lim", name: "BASE Internet Limited", brand: "BASE", kpi: "base_int", val: 22.31 },
@@ -693,8 +748,49 @@
     let allSales = [];
 
     // =========================================================================
-    // 4. DATUM & OPEN DAGEN HELPERS (MAANDAG T/M ZATERDAG + TWEEZIJDIG SALDO)
+    // 5. DATUM & OPEN DAGEN HELPERS
     // =========================================================================
+    function formatLocalIsoDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function setQuickDate(offsetDays) {
+      const dt = new Date();
+      dt.setDate(dt.getDate() + offsetDays);
+      const iso = formatLocalIsoDate(dt);
+      const dateInput = document.getElementById("selectedDate");
+      dateInput.value = iso;
+      document.getElementById("targetMonthInput").value = iso.slice(0, 7);
+      updateDateContextBanner();
+      renderAll();
+    }
+
+    function updateDateContextBanner() {
+      const selDate = document.getElementById("selectedDate").value;
+      const todayIso = formatLocalIsoDate(new Date());
+      const yest = new Date();
+      yest.setDate(yest.getDate() - 1);
+      const yestIso = formatLocalIsoDate(yest);
+
+      const banner = document.getElementById("pastDateBanner");
+      const label = document.getElementById("pastDateLabel");
+
+      if (selDate && selDate !== todayIso) {
+        label.textContent = selDate === yestIso ? `${selDate} (Gisteren)` : selDate;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      const activeBtn = "bg-amber-400 text-slate-950 border-amber-400 text-xs font-bold px-2.5 py-1.5 rounded-lg transition";
+      const normalBtn = "bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition";
+      document.getElementById("btnToday").className = selDate === todayIso ? activeBtn : normalBtn;
+      document.getElementById("btnYesterday").className = selDate === yestIso ? activeBtn : normalBtn;
+    }
+
     function getOpenDaysInMonth(yearMonth) {
       const [y, m] = yearMonth.split("-").map(Number);
       const daysInMonth = new Date(y, m, 0).getDate();
@@ -715,15 +811,14 @@
       const openDays = getOpenDaysInMonth(monthPrefix);
       const idx = openDays.indexOf(dateStr);
 
-      let targetIndex = idx;
-      if (targetIndex === -1) {
+      if (idx === -1) {
         const prior = openDays.filter(d => d < dateStr);
         if (prior.length === 0) return 0;
         return getCarryoverForDate(prior[prior.length - 1], kpiKey, baseDailyTarget, salesInMonth);
       }
 
       let carry = 0;
-      for (let i = 0; i < targetIndex; i++) {
+      for (let i = 0; i < idx; i++) {
         const dStr = openDays[i];
         const effectiveTarget = Math.max(0, baseDailyTarget + carry);
         const soldOnDay = salesInMonth
@@ -735,17 +830,19 @@
     }
 
     // =========================================================================
-    // 5. INITIALISATIE & UI HELPERS
+    // 6. INITIALISATIE & UI HELPERS
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
-      const today = new Date().toISOString().split("T")[0];
+      const today = formatLocalIsoDate(new Date());
       const dateInput = document.getElementById("selectedDate");
       dateInput.value = today;
       dateInput.addEventListener("change", () => {
         document.getElementById("targetMonthInput").value = dateInput.value.slice(0, 7);
+        updateDateContextBanner();
         renderAll();
       });
 
+      updateDateContextBanner();
       populateSellerDropdown();
       populateProducts();
       populateMigrationDropdowns();
@@ -759,7 +856,8 @@
       team.forEach(m => {
         const opt = document.createElement("option");
         opt.value = m.name;
-        opt.textContent = m.fte < 1 ? `${m.name} (80%)` : m.name;
+        const icon = (m.gender || guessGender(m.name)) === "f" ? "👩" : "👨";
+        opt.textContent = m.fte < 1 ? `${icon} ${m.name} (80%)` : `${icon} ${m.name}`;
         sellerSel.appendChild(opt);
       });
       if (currentVal && team.some(m => m.name === currentVal)) {
@@ -788,14 +886,14 @@
       prodLbl.textContent = "Product / Formule";
 
       if (cat === "internet") {
-        addOptGroup(prodSel, "🔵 BASE & Tadaam (Base Int)", INTERNET_PRODUCTS.filter(p => p.kpi === "base_int"));
-        addOptGroup(prodSel, "🟡 Telenet (TLNT Int)", INTERNET_PRODUCTS.filter(p => p.kpi === "tlnt_int"));
+        addOptGroup(prodSel, "🟢 BASE & Tadaam (BASE Int)", INTERNET_PRODUCTS.filter(p => p.kpi === "base_int"));
+        addOptGroup(prodSel, "🟡 Telenet (★ TLNT Int)", INTERNET_PRODUCTS.filter(p => p.kpi === "tlnt_int"));
       } else if (cat === "mobile") {
-        addOptGroup(prodSel, "🟡 Telenet (TLNT Mob)", MOBILE_PRODUCTS.filter(p => p.kpi === "tlnt_mob"));
-        addOptGroup(prodSel, "🔵 BASE (Base Post)", MOBILE_PRODUCTS.filter(p => p.kpi === "base_post"));
+        addOptGroup(prodSel, "🟡 Telenet (★ TLNT Mob)", MOBILE_PRODUCTS.filter(p => p.kpi === "tlnt_mob"));
+        addOptGroup(prodSel, "🟢 BASE (BASE Post)", MOBILE_PRODUCTS.filter(p => p.kpi === "base_post"));
       } else if (cat === "value") {
         addOptGroup(prodSel, "🛡️ Verzekering", VALUE_PRODUCTS.filter(p => p.brand === "Extra"));
-        addOptGroup(prodSel, "🔵 BASE TV", VALUE_PRODUCTS.filter(p => p.brand === "BASE"));
+        addOptGroup(prodSel, "🟢 BASE TV", VALUE_PRODUCTS.filter(p => p.brand === "BASE"));
         addOptGroup(prodSel, "🟡 Telenet TV & Streaming", VALUE_PRODUCTS.filter(p => p.brand === "Telenet"));
       }
     }
@@ -848,7 +946,7 @@
     }
 
     // =========================================================================
-    // 6. FIREBASE SYNC & DATA MUTATIES
+    // 7. FIREBASE SYNC & DATA MUTATIES
     // =========================================================================
     function initFirebaseListeners() {
       db.ref("dbmeir_data/targets").on("value", snap => {
@@ -866,7 +964,11 @@
       db.ref("dbmeir_data/team").on("value", snap => {
         if (snap.exists()) {
           const val = snap.val();
-          team = Array.isArray(val) ? val : Object.values(val);
+          const rawList = Array.isArray(val) ? val : Object.values(val);
+          team = rawList.map(m => ({
+            ...m,
+            gender: m.gender || guessGender(m.name)
+          }));
         } else {
           team = [...DEFAULT_TEAM];
         }
@@ -933,39 +1035,47 @@
         }
       }
 
-      db.ref("dbmeir_data/sales").push(entry);
+      db.ref("dbmeir_data/sales").push(entry).then(() => {
+        showSaveToast(`Opgeslagen voor ${seller}!`);
+      });
     }
 
     function deleteSale(id) {
-      db.ref(`dbmeir_data/sales/${id}`).remove();
+      db.ref(`dbmeir_data/sales/${id}`).remove().then(() => {
+        showSaveToast("Registratie verwijderd!");
+      });
     }
 
     // =========================================================================
-    // 7. KLEURSTATUS & RENDERING
+    // 8. KLEURSTATUS & RENDERING
     // =========================================================================
     function getStatusClasses(pct) {
       if (pct >= 100) {
         return {
           bg: "bg-emerald-500/15 border-emerald-500/40",
           text: "text-emerald-300",
+          ring: "ring-emerald-400",
           bar: "bg-emerald-400"
         };
       } else if (pct >= 80) {
         return {
           bg: "bg-yellow-400/15 border-yellow-400/40",
           text: "text-yellow-200",
+          ring: "ring-yellow-300",
           bar: "bg-yellow-300"
         };
       } else if (pct >= 50) {
         return {
           bg: "bg-orange-500/15 border-orange-500/40",
           text: "text-orange-300",
+          ring: "ring-orange-400",
           bar: "bg-orange-400"
         };
       } else {
         return {
           bg: "bg-rose-500/15 border-rose-500/40",
           text: "text-rose-300",
+          ring: "ring-rose-500/70",
           bar: "bg-rose-500"
         };
       }
@@ -987,13 +1097,13 @@
       const adj = getMonthAdj(monthPrefix);
 
       const kpis = [
-        { key: "base_int", label: "Base Int", brand: "BASE", isCurrency: false },
-        { key: "tlnt_int", label: "★ TLNT Int", brand: "Telenet", isCurrency: false },
-        { key: "base_post", label: "Base Post", brand: "BASE", isCurrency: false },
-        { key: "tlnt_mob", label: "★ TLNT Mob", brand: "Telenet", isCurrency: false },
-        { key: "acc", label: "ACC", brand: "Hardware", isCurrency: false },
-        { key: "hand", label: "HAND", brand: "GSM", isCurrency: false },
-        { key: "val", label: "VAL", brand: "Value (€)", isCurrency: true }
+        { key: "tlnt_int", label: "★ TLNT Int", brand: "Telenet", brandCls: "text-amber-300", isCurrency: false },
+        { key: "tlnt_mob", label: "★ TLNT Mob", brand: "Telenet", brandCls: "text-amber-300", isCurrency: false },
+        { key: "base_int", label: "BASE Int", brand: "BASE", brandCls: "text-teal-300", isCurrency: false },
+        { key: "base_post", label: "BASE Post", brand: "BASE", brandCls: "text-teal-300", isCurrency: false },
+        { key: "acc", label: "ACC", brand: "Hardware", brandCls: "text-slate-300", isCurrency: false },
+        { key: "hand", label: "HAND", brand: "GSM", brandCls: "text-slate-300", isCurrency: false },
+        { key: "val", label: "VAL", brand: "Value (€)", brandCls: "text-emerald-300", isCurrency: true }
       ];
 
       let bestKey = null;
@@ -1061,65 +1171,65 @@
 
         let statusBadgeHtml = "";
         if (c.monthTargetReached) {
-          statusBadgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-500/40">🏆 Maand binnen</span>`;
+          statusBadgeHtml = `<span class="text-[9px] px-1 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-500/40">🏆 Binnen</span>`;
         } else if (c.carryOver > 0.05) {
-          const txt = c.isCurrency ? `+€${Math.round(c.carryOver)} tekort` : `+${formatSmartNum(c.carryOver)} tekort`;
-          statusBadgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-500/40">${txt}</span>`;
+          const txt = c.isCurrency ? `+€${Math.round(c.carryOver)}` : `+${formatSmartNum(c.carryOver)}`;
+          statusBadgeHtml = `<span class="text-[9px] px-1 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-500/40">${txt}</span>`;
         } else if (c.carryOver < -0.05) {
           const absVal = Math.abs(c.carryOver);
-          const txt = c.isCurrency ? `-€${Math.round(absVal)} voor` : `-${formatSmartNum(absVal)} voor`;
-          statusBadgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-500/40">${txt}</span>`;
+          const txt = c.isCurrency ? `-€${Math.round(absVal)}` : `-${formatSmartNum(absVal)}`;
+          statusBadgeHtml = `<span class="text-[9px] px-1 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-500/40">${txt}</span>`;
         }
 
         const monthDisplay = c.isCurrency ? `€ ${c.monthVal.toFixed(0)}` : c.monthVal;
         const monthTargetDisplay = c.isCurrency ? `€ ${c.monthTarget}` : c.monthTarget;
 
         const card = document.createElement("div");
-        card.className = `relative rounded-2xl border p-3.5 transition ${st.bg} ${isLeader ? "leader-card" : ""}`;
+        card.className = `relative rounded-xl border p-2.5 transition ${st.bg} ${isLeader ? "leader-card" : ""}`;
         card.innerHTML = `
           ${isLeader ? `
-            <div title="Koploper van vandaag!" class="crown-badge absolute -top-3.5 -right-2 bg-amber-400 text-slate-950 text-xs font-black px-2 py-0.5 rounded-full flex items-center gap-1 shadow-md">
+            <div title="Koploper van vandaag!" class="crown-badge absolute -top-3 -right-1.5 bg-amber-400 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full flex items-center gap-0.5 shadow-md">
               <span>👑</span><span>#1</span>
             </div>
           ` : ""}
-          <div class="flex items-center justify-between text-[11px] font-semibold opacity-80 mb-1">
-            <span>${c.brand}</span>
-            <span class="${st.text}">${Math.round(c.dayPct)}% dag</span>
+          <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
+            <span class="${c.brandCls}">${c.brand}</span>
+            <span class="${st.text}">${Math.round(c.dayPct)}%</span>
           </div>
-          <div class="text-xs font-bold text-white mb-2 flex items-center justify-between gap-1 flex-wrap">
-            <span>${c.label}</span>
+          <div class="text-[11px] font-bold text-white mb-1 flex items-center justify-between gap-1">
+            <span class="truncate">${c.label}</span>
             ${statusBadgeHtml}
           </div>
-          <div class="flex items-baseline justify-between">
-            <div>
-              <span class="text-xl font-black text-white">${dayDisplay}</span>
-              <span class="text-[11px] text-slate-300">/ ${dayTargetDisplay} dag</span>
-            </div>
+          <div class="flex items-baseline gap-1">
+            <span class="text-lg font-black text-white">${dayDisplay}</span>
+            <span class="text-[10px] text-slate-300">/ ${dayTargetDisplay}</span>
           </div>
-          <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
-            <span>Maand: <strong class="text-white">${monthDisplay}</strong> / ${monthTargetDisplay}</span>
+          <div class="mt-1.5 pt-1.5 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-300">
+            <span>Mnd: <strong class="text-white">${monthDisplay}</strong>/${monthTargetDisplay}</span>
             <span>${Math.round(c.monthPct)}%</span>
           </div>
-          <div class="w-full h-1.5 bg-slate-950/50 rounded-full overflow-hidden mt-1.5">
+          <div class="w-full h-1 bg-slate-950/50 rounded-full overflow-hidden mt-1">
             <div class="h-full transition-all duration-300 ${st.bar}" style="width: ${Math.min(100, Math.round(c.dayPct))}%"></div>
           </div>
         `;
         kpiGrid.appendChild(card);
       });
 
-      renderTeamTable(daySales, openDaysCount);
+      renderTeamCards(daySales, openDaysCount);
       renderDayLog(daySales);
     }
 
-    function renderTeamTable(daySales, openDaysCount) {
-      const tbody = document.getElementById("teamTableBody");
-      tbody.innerHTML = "";
+    // Compacte weergave per collega in vaste volgorde (geen ranglijst)
+    function renderTeamCards(daySales, openDaysCount) {
+      const container = document.getElementById("teamCardsContainer");
+      container.innerHTML = "";
 
       const totalFte = team.reduce((sum, m) => sum + (Number(m.fte) || 1), 0) || 1;
 
       team.forEach(member => {
         const dSales = daySales.filter(s => s.seller === member.name);
         const share = (Number(member.fte) || 1) / totalFte;
+        const gender = member.gender || guessGender(member.name);
 
         const sums = {
           base_int: dSales.reduce((a, s) => a + (Number(s.base_int) || 0), 0),
@@ -1131,31 +1241,84 @@
           val: dSales.reduce((a, s) => a + (Number(s.val) || 0), 0)
         };
 
-        const cell = (val, targetKey, isEuro = false) => {
-          const baseDaily = (Number(targets[targetKey]) || 0) / openDaysCount;
+        const getPct = (val, key) => {
+          const baseDaily = (Number(targets[key]) || 0) / openDaysCount;
           const indDayTarget = Math.max(0.05, baseDaily * share);
-          const pct = (val / indDayTarget) * 100;
-          const st = getStatusClasses(pct);
-          const formatted = isEuro ? `€ ${val.toFixed(2).replace(".", ",")}` : val;
-          return `<span class="inline-block px-2 py-0.5 rounded-md text-xs font-bold border ${st.bg} ${st.text}">${formatted}</span>`;
+          return (val / indDayTarget) * 100;
         };
 
-        const tr = document.createElement("tr");
-        tr.className = "hover:bg-slate-800/40 transition";
-        tr.innerHTML = `
-          <td class="py-2.5 px-4 font-semibold text-white">
-            ${member.name}
-            ${member.fte < 1 ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">80%</span>' : ''}
-          </td>
-          <td class="py-2.5 px-3 text-center">${cell(sums.base_int, "base_int")}</td>
-          <td class="py-2.5 px-3 text-center">${cell(sums.tlnt_int, "tlnt_int")}</td>
-          <td class="py-2.5 px-3 text-center">${cell(sums.base_post, "base_post")}</td>
-          <td class="py-2.5 px-3 text-center">${cell(sums.tlnt_mob, "tlnt_mob")}</td>
-          <td class="py-2.5 px-3 text-center">${cell(sums.acc, "acc")}</td>
-          <td class="py-2.5 px-3 text-center">${cell(sums.hand, "hand")}</td>
-          <td class="py-2.5 px-4 text-right">${cell(sums.val, "val", true)}</td>
+        const valPct = getPct(sums.val, "val");
+        const valSt = getStatusClasses(valPct);
+
+        const numPill = (val, key, isEuro = false) => {
+          const st = getStatusClasses(getPct(val, key));
+          const display = isEuro ? `€${val.toFixed(2).replace(".", ",")}` : val;
+          return `<span class="inline-block min-w-[34px] text-center px-1.5 py-0.5 rounded-md text-xs font-extrabold border ${st.bg} ${st.text}">${display}</span>`;
+        };
+
+        const row = document.createElement("div");
+        row.className = "bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl px-3.5 py-2.5 shadow-md transition";
+        row.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2.5">
+            <!-- Naam & Mannetje/Vrouwtje Avatar -->
+            <div class="sm:col-span-3 flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center ring-2 ${valSt.ring} shrink-0">
+                ${getAvatarSvg(gender)}
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-white truncate flex items-center gap-1.5">
+                  <span>${member.name}</span>
+                  ${member.fte < 1 ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 font-semibold">80%</span>' : ''}
+                </div>
+                <div class="text-[10px] text-slate-400">${gender === "f" ? "Verkoopster" : "Verkoper"}</div>
+              </div>
+            </div>
+
+            <!-- Gestapeld Merkblok: ★ TLNT (goud) & BASE (appelblauwzeegroen) -->
+            <div class="sm:col-span-5 bg-slate-950/70 border border-slate-800/90 rounded-xl px-3 py-1.5 space-y-1.5">
+              <div class="grid grid-cols-12 items-center gap-1">
+                <span class="col-span-4 text-[11px] font-extrabold text-amber-300 tracking-wide">★ TLNT</span>
+                <div class="col-span-4 flex items-center justify-center gap-1.5">
+                  <span class="text-[9px] uppercase text-slate-400 font-semibold">INT</span>
+                  ${numPill(sums.tlnt_int, "tlnt_int")}
+                </div>
+                <div class="col-span-4 flex items-center justify-center gap-1.5">
+                  <span class="text-[9px] uppercase text-slate-400 font-semibold">MOB</span>
+                  ${numPill(sums.tlnt_mob, "tlnt_mob")}
+                </div>
+              </div>
+
+              <div class="border-t border-slate-800/80 pt-1.5 grid grid-cols-12 items-center gap-1">
+                <span class="col-span-4 text-[11px] font-extrabold text-teal-300 tracking-wide">BASE</span>
+                <div class="col-span-4 flex items-center justify-center gap-1.5">
+                  <span class="text-[9px] uppercase text-slate-400 font-semibold">INT</span>
+                  ${numPill(sums.base_int, "base_int")}
+                </div>
+                <div class="col-span-4 flex items-center justify-center gap-1.5">
+                  <span class="text-[9px] uppercase text-slate-400 font-semibold">POST</span>
+                  ${numPill(sums.base_post, "base_post")}
+                </div>
+              </div>
+            </div>
+
+            <!-- Compacte blokken voor ACC, HAND & VAL -->
+            <div class="sm:col-span-4 grid grid-cols-3 gap-1.5">
+              <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl py-1.5 px-2 flex flex-col items-center justify-center">
+                <span class="text-[9px] uppercase text-slate-400 font-bold mb-0.5">ACC</span>
+                ${numPill(sums.acc, "acc")}
+              </div>
+              <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl py-1.5 px-2 flex flex-col items-center justify-center">
+                <span class="text-[9px] uppercase text-slate-400 font-bold mb-0.5">HAND</span>
+                ${numPill(sums.hand, "hand")}
+              </div>
+              <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl py-1.5 px-2 flex flex-col items-center justify-center">
+                <span class="text-[9px] uppercase text-emerald-300 font-bold mb-0.5">VAL</span>
+                ${numPill(sums.val, "val", true)}
+              </div>
+            </div>
+          </div>
         `;
-        tbody.appendChild(tr);
+        container.appendChild(row);
       });
     }
 
@@ -1185,7 +1348,7 @@
     }
 
     // =========================================================================
-    // 8. MANAGER ADMIN MODAL (TARGETS, MAANDTELLING & TEAM)
+    // 9. MANAGER ADMIN MODAL (TARGETS, MAANDTELLING & TEAM)
     // =========================================================================
     function openPinModal() {
       document.getElementById("pinInput").value = "";
@@ -1255,18 +1418,30 @@
       const keys = ["base_int", "tlnt_int", "base_post", "tlnt_mob", "acc", "hand", "val"];
       keys.forEach(k => {
         const logged = monthSales.reduce((sum, s) => sum + (Number(s[k]) || 0), 0);
+        loggedByKeyCache[k] = logged;
         const currentTotal = +(logged + (Number(adj[k]) || 0)).toFixed(2);
-        const hintEl = document.getElementById(`adj_hint_${k}`);
         const inpEl = document.getElementById(`m_${k}`);
 
-        if (k === "val") {
-          hintEl.textContent = `Geregistreerd: € ${logged.toFixed(2).replace(".", ",")}`;
-          inpEl.value = currentTotal.toFixed(2);
-        } else {
-          hintEl.textContent = `Geregistreerd: ${logged}`;
-          inpEl.value = currentTotal;
-        }
+        inpEl.value = k === "val" ? currentTotal.toFixed(2) : currentTotal;
+        updateMonthDiffPreview(k);
       });
+    }
+
+    function updateMonthDiffPreview(k) {
+      const logged = Number(loggedByKeyCache[k]) || 0;
+      const desired = Number(document.getElementById(`m_${k}`).value) || 0;
+      const diff = +(desired - logged).toFixed(2);
+      const hintEl = document.getElementById(`adj_hint_${k}`);
+
+      if (k === "val") {
+        const diffSign = diff > 0 ? `+€ ${diff.toFixed(2).replace(".", ",")}` : diff < 0 ? `-€ ${Math.abs(diff).toFixed(2).replace(".", ",")}` : "€ 0,00";
+        const diffColor = diff > 0 ? "text-emerald-300" : diff < 0 ? "text-rose-300" : "text-slate-400";
+        hintEl.innerHTML = `Log: € ${logged.toFixed(2).replace(".", ",")} • <span class="${diffColor} font-bold">Verschil: ${diffSign}</span>`;
+      } else {
+        const diffSign = diff > 0 ? `+${diff}` : `${diff}`;
+        const diffColor = diff > 0 ? "text-emerald-300" : diff < 0 ? "text-rose-300" : "text-slate-400";
+        hintEl.innerHTML = `Log: ${logged} • <span class="${diffColor} font-bold">Verschil: ${diffSign}</span>`;
+      }
     }
 
     function saveMonthAdjustments() {
@@ -1281,14 +1456,17 @@
         nextAdj[k] = +(desiredTotal - logged).toFixed(2);
       });
 
-      db.ref(`dbmeir_data/monthAdjustments/${monthPrefix}`).set(nextAdj);
-      closeAdminModal();
+      db.ref(`dbmeir_data/monthAdjustments/${monthPrefix}`).set(nextAdj).then(() => {
+        showSaveToast("Maandtelling opgeslagen!");
+        closeAdminModal();
+      });
     }
 
     function resetMonthAdjustments() {
       const monthPrefix = document.getElementById("selectedDate").value.slice(0, 7) || targets.month;
       db.ref(`dbmeir_data/monthAdjustments/${monthPrefix}`).remove().then(() => {
         loadMonthCountEditor(monthPrefix);
+        showSaveToast("Correcties gereset!");
       });
     }
 
@@ -1326,8 +1504,10 @@
         hand: Number(document.getElementById("t_hand").value) || 0,
         val: Number(document.getElementById("t_val").value) || 0
       };
-      db.ref("dbmeir_data/targets").set(updated);
-      closeAdminModal();
+      db.ref("dbmeir_data/targets").set(updated).then(() => {
+        showSaveToast("Targets opgeslagen!");
+        closeAdminModal();
+      });
     }
 
     function renderAdminTeamList() {
@@ -1336,11 +1516,15 @@
       container.innerHTML = "";
 
       team.forEach((m, idx) => {
+        const gender = m.gender || guessGender(m.name);
         const row = document.createElement("div");
         row.className = "flex items-center justify-between px-3.5 py-2.5 text-xs bg-slate-900/60";
         row.innerHTML = `
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <span class="font-bold text-white">${m.name}</span>
+            <button onclick="toggleMemberGender(${idx})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-teal-300 font-semibold transition" title="Wissel man/vrouw poppetje">
+              ${gender === "f" ? "👩 Vrouw" : "👨 Man"}
+            </button>
             <button onclick="toggleMemberFte(${idx})" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold transition">
               ${m.fte < 1 ? "80%" : "100%"}
             </button>
@@ -1355,28 +1539,46 @@
 
     function addTeamMember() {
       const nameInp = document.getElementById("newMemberName");
+      const genderSel = document.getElementById("newMemberGender");
       const fteSel = document.getElementById("newMemberFte");
       const name = (nameInp.value || "").trim();
       if (!name) return;
       if (team.some(m => m.name.toLowerCase() === name.toLowerCase())) return;
 
-      const updatedTeam = [...team, { name, fte: Number(fteSel.value) || 1.0 }];
-      db.ref("dbmeir_data/team").set(updatedTeam);
+      const updatedTeam = [...team, { name, gender: genderSel.value || "m", fte: Number(fteSel.value) || 1.0 }];
+      db.ref("dbmeir_data/team").set(updatedTeam).then(() => {
+        showSaveToast(`${name} toegevoegd!`);
+      });
       nameInp.value = "";
+    }
+
+    function toggleMemberGender(idx) {
+      const updatedTeam = team.map((m, i) => {
+        if (i !== idx) return m;
+        const curr = m.gender || guessGender(m.name);
+        return { ...m, gender: curr === "f" ? "m" : "f" };
+      });
+      db.ref("dbmeir_data/team").set(updatedTeam).then(() => {
+        showSaveToast("Avatar aangepast!");
+      });
     }
 
     function toggleMemberFte(idx) {
       const updatedTeam = team.map((m, i) =>
         i === idx ? { ...m, fte: m.fte < 1 ? 1.0 : 0.8 } : m
       );
-      db.ref("dbmeir_data/team").set(updatedTeam);
+      db.ref("dbmeir_data/team").set(updatedTeam).then(() => {
+        showSaveToast("Uurrooster aangepast!");
+      });
     }
 
     function removeTeamMember(idx) {
       const member = team[idx];
       if (!member) return;
       const updatedTeam = team.filter((_, i) => i !== idx);
-      db.ref("dbmeir_data/team").set(updatedTeam);
+      db.ref("dbmeir_data/team").set(updatedTeam).then(() => {
+        showSaveToast(`${member.name} verwijderd!`);
+      });
     }
   </script>
 </body>
